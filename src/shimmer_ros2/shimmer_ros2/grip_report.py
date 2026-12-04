@@ -115,6 +115,10 @@ def recording_report(root, recording_id):
         'mvc_n': metadata['mvc_n'], 'reference_n': reference,
         'peak_n': float(force.max()),
         'grip_share': float(np.mean(force > GRIP_THRESHOLD * reference)),
+        # How long after its own time stamp a sample reached the recorder.
+        'receipt_delay_ms': {topic: stream['median_receipt_delay_ms']
+                             for topic, stream in metadata.get('streams', {}).items()
+                             if stream.get('median_receipt_delay_ms') is not None},
         'phases': phases, 'levels_total': len(levels),
         'levels_followed': sum(phase['followed'] for phase in levels),
     }
@@ -233,6 +237,10 @@ def forecast_report(root, model, recording_id, horizons_ms=HORIZONS_MS):
     return {
         'recording_id': recording_id, 'session': metadata['session'],
         'grip_share': float(np.mean(force > GRIP_THRESHOLD * reference)),
+        # How long after its own time stamp a sample reached the recorder.
+        'receipt_delay_ms': {topic: stream['median_receipt_delay_ms']
+                             for topic, stream in metadata.get('streams', {}).items()
+                             if stream.get('median_receipt_delay_ms') is not None},
         'against_estimate': compare(times, estimate, estimate, horizons_ms, bounds=bounds),
         'against_force': compare(times, estimate, force, horizons_ms, bounds=bounds, emg=emg),
         'emg_features': model['features'],

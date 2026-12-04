@@ -177,6 +177,8 @@ def run_test(node, directory):
             for stamp, value, _ in node.estimates) / len(node.estimates))
         assert rmse < 15, rmse
         age_ms = sorted((received - stamp) / 1e6 for stamp, _, received in node.estimates)
+        # Separate 0.5 s EMG blocks alone delayed the estimate by 250 ms on average.
+        assert age_ms[len(age_ms) // 2] < 200, age_ms[len(age_ms) // 2]
         # The forecast runs ahead of the estimate and stays with the sine it extends.
         assert node.wait(lambda: len(node.forecasts) >= 200, 15), 'Nema prognoza.'
         forecasts = list(node.forecasts)

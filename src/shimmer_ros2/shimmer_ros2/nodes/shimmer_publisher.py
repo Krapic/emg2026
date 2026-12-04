@@ -38,7 +38,7 @@ class EMGPublisher(Node):
             'sampling_rate': 992.96969699,  # Hz
             'stream_test_signal': False,  #
             'zero_test_signal': 4,  # Zeroing duration in seconds (0 - no calibration)
-            'queue_size': 10,
+            'queue_size': 2048,  # samples arrive in Bluetooth bursts
         }
         # Declare all parameters into a single dict
         self.params: dict[str, float | int] = {
@@ -107,8 +107,8 @@ class EMGPublisher(Node):
         )
 
     def publish_sensor_value(self):
-        # Read data from Shimmer and publish
-        self.shimmer_emg.read_publish_single_point()
+        # Publish every sample received since the previous tick
+        self.shimmer_emg.read_publish_available()
 
     def destroy_node(self):
         """

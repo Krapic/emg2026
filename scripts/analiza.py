@@ -20,6 +20,10 @@ from shimmer_ros2 import fast_emg_report, grip_report  # noqa: E402
 from shimmer_ros2.fast_emg import HOP_MS, WINDOW_MS  # noqa: E402
 
 
+STREAM_NAMES = {'emg_stream': 'sirovi EMG', 'emg_processed': 'obrađeni EMG',
+                'grip_force_stream': 'sila'}
+
+
 def show_table(header, rows):
     """Print text cells in columns; the first is left-aligned, the others right-aligned."""
     widths = [max(map(len, column)) for column in zip(header, *rows)]
@@ -97,6 +101,15 @@ def check_recording(root, name):
           f"{report['duration_sec']:.0f} s, {mvc}")
     print(f"Vršna sila {report['peak_n']:.1f} N; "
           f"stisak u {percent(report['grip_share'])} snimke.")
+    order = list(STREAM_NAMES)
+    delays = [f'{STREAM_NAMES[kind]} {delay:.0f} ms'
+              for kind, delay in sorted(
+                  ((topic.rsplit('/', 1)[-1], delay)
+                   for topic, delay in sorted(report['receipt_delay_ms'].items())),
+                  key=lambda item: order.index(item[0]) if item[0] in order else len(order))
+              if kind in STREAM_NAMES]
+    if delays:
+        print(f"Medijan kašnjenja od uzorka do primitka: {', '.join(delays)}.")
     if not report['phases']:
         print('Slobodna snimka bez zadanih razina.')
         return

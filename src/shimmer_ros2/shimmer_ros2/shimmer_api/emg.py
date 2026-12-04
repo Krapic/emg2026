@@ -14,7 +14,7 @@ from rclpy.duration import Duration  # type: ignore
 from rclpy.executors import ExternalShutdownException  # type: ignore
 from rclpy.time import Time  # type: ignore
 
-from shimmer_ros2.shimmer_api.framing import pop_emg_frame
+from shimmer_ros2.shimmer_api.framing import pop_emg_frames
 
 
 class ShimmerEMG:
@@ -555,45 +555,59 @@ class ShimmerEMG:
         else:
             raise serial.SerialException
 
-    def read_publish_single_point(self) -> None:
+    def read_available_frames(self) -> list:
+        """Return every complete frame the port already holds, oldest first.
+
+        Reading one frame per call leaves a queue in the port whenever Bluetooth
+        delivers a burst, and every sample then arrives late by that queue. Wait
+        only when no frame is complete yet, so a silent link still times out.
+        """
+        frames: list = []
+        while not frames:
+            waiting = min(self.ser.in_waiting, 4096)
+            chunk = self.ser.read(size=max(self.framesize, waiting))
+            if not chunk:
+                raise serial.SerialException('Timed out waiting for EMG data')
+            self._emg_stream_buffer.extend(chunk)
+            frames = pop_emg_frames(
+                self._emg_stream_buffer, self.framesize,
+                round(self.clock_step / self.sampling_rate),
+            )
+        return frames
+
+    def publish_frame(self, data: bytes) -> None:
+        if data[0] != self.packet_type['DATA_PACKET']:
+            self.node_logger.error(f'Did not recieve DATA_PACKET: {data}')
+            return
         # ROS message
         emg_data: Emg = Emg()
         emg_data.header.frame_id = self.shimmer_name
+        # Convert bytes to internal clock_ticks
+        clock_ticks: int = int.from_bytes(data[1:4], 'little')
+        if self._previous_tick is None:
+            self._time_start = self.node_clock.now()
+        else:
+            self._elapsed_ticks += (clock_ticks - self._previous_tick) % (1 << 24)
+        self._previous_tick = clock_ticks
+        # Convert to duration in nsecs
+        duration = Duration(
+            nanoseconds=(
+                (self._elapsed_ticks * 1_000_000_000)
+                // self.clock_step
+            )
+        )
+        emg_data.header.stamp = (self._time_start + duration).to_msg()
+        # Keep the device frame layout and publish channel 1 only.
+        ch1 = int.from_bytes(data[5:8], byteorder='big', signed=True)
+        emg_data.emg_ch1 = ch1 * self.zeroing_constant - self.adc_offset_ch1
+        if rclpy.ok():
+            self.publisher.publish(emg_data)
+
+    def read_publish_available(self) -> None:
+        """Publish every sample that has arrived since the previous call."""
         try:
-            data = None
-            while data is None:
-                data = pop_emg_frame(
-                    self._emg_stream_buffer, self.framesize,
-                    round(self.clock_step / self.sampling_rate),
-                )
-                if data is None:
-                    chunk = self.ser.read(size=self.framesize)
-                    if not chunk:
-                        raise serial.SerialException('Timed out waiting for EMG data')
-                    self._emg_stream_buffer.extend(chunk)
-            if data[0] == self.packet_type['DATA_PACKET']:
-                # Convert bytes to internal clock_ticks
-                clock_ticks: int = int.from_bytes(data[1:4], 'little')
-                if self._previous_tick is None:
-                    self._time_start = self.node_clock.now()
-                else:
-                    self._elapsed_ticks += (clock_ticks - self._previous_tick) % (1 << 24)
-                self._previous_tick = clock_ticks
-                # Convert to duration in nsecs
-                duration = Duration(
-                    nanoseconds=(
-                        (self._elapsed_ticks * 1_000_000_000)
-                        // self.clock_step
-                    )
-                )
-                emg_data.header.stamp = (self._time_start + duration).to_msg()
-                # Keep the device frame layout and publish channel 1 only.
-                ch1 = int.from_bytes(data[5:8], byteorder='big', signed=True)
-                emg_data.emg_ch1 = ch1 * self.zeroing_constant - self.adc_offset_ch1
-                if rclpy.ok():
-                    self.publisher.publish(emg_data)
-            else:
-                self.node_logger.error(f'Did not recieve DATA_PACKET: {data}')
+            for data in self.read_available_frames():
+                self.publish_frame(data)
         except KeyboardInterrupt:
             self.stop_streaming()
             raise KeyboardInterrupt

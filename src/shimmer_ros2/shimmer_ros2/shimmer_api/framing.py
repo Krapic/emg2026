@@ -24,3 +24,11 @@ def pop_emg_frame(buffer, frame_size, sample_ticks):
     if len(buffer) >= required:
         del buffer[:len(buffer) - required + 1]
     return None
+
+
+def pop_emg_frames(buffer, frame_size, sample_ticks):
+    """Pop every frame the buffer can already validate, oldest first."""
+    frames = []
+    while (frame := pop_emg_frame(buffer, frame_size, sample_ticks)) is not None:
+        frames.append(frame)
+    return frames

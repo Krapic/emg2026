@@ -39,6 +39,8 @@ class BundledDataTests(unittest.TestCase):
         status, text = report('check', 'P01_ucenje')
         self.assertEqual(status, 0)
         self.assertEqual(text.count('nije praćeno'), 4)
+        self.assertIn('Medijan kašnjenja od uzorka do primitka: sirovi EMG 338 ms, '
+                      'obrađeni EMG 636 ms, sila 54 ms.', text)
 
     def test_forecast_is_compared_with_holding_the_estimate(self):
         status, text = report('predict', str(MODEL), '--recordings', 'P01_mvc',

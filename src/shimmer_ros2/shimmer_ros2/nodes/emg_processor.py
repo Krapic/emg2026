@@ -1,26 +1,24 @@
 #!/usr/bin/env python
 
 import collections
-import copy
-import itertools
 
 import numpy as np
 import rclpy  # type: ignore
-import scipy.fft
 from emg_grip_interfaces.msg import Emg, Fft  # type: ignore
 from rclpy.executors import ExternalShutdownException  # type: ignore
 from rclpy.node import Node  # type: ignore
 from rclpy.publisher import Publisher  # type: ignore
 from rclpy.qos import QoSProfile  # type: ignore
 
-from shimmer_ros2.fast_emg import HOP_MS, WINDOW_MS, CausalEmgRms
+from shimmer_ros2.emg_envelope import GUARD_MS, HOP_MS, EmgEnvelope, spectral_gain
+from shimmer_ros2.fast_emg import HOP_MS as FAST_HOP_MS, WINDOW_MS, CausalEmgRms
 from shimmer_ros2.grip_data import NS
 
 
 class EMGProcessor(Node):
     def __init__(self) -> None:
         """Read raw EMG from emg_stream and publish three derived streams:
-        1) emg_fft topic with FFT and iFFT data
+        1) emg_fft topic with FFT and iFFT data, once per FFT block length
         2) emg_processed topic with processed EMG (rectified and smoothed)
         3) emg_fast_rms topic with causal RMS of channel 1
         """
@@ -44,8 +42,13 @@ class EMGProcessor(Node):
             'smooth': True,  # smooth signal after rectification
             'ema_decay': 2.5e-4,  # EMA decay factor for smoothing
             'queue_size': 10,  # queue size for FFT and smoothing
+            # The FFT block advances by this much; 0 keeps separate blocks,
+            # each published whole once it is full.
+            'processed_hop_ms': HOP_MS,
+            # Newest part of a sliding block left to the next block.
+            'processed_guard_ms': GUARD_MS,
             'fast_rms_window_ms': WINDOW_MS,
-            'fast_rms_hop_ms': HOP_MS,
+            'fast_rms_hop_ms': FAST_HOP_MS,
         }
         # TODO: get sampling__rate from shimmer publisher topic
         # Declare all parameters into a single dict
@@ -69,20 +72,16 @@ class EMGProcessor(Node):
         )
         self.window_ema /= np.sum(self.window_ema)
 
-        # If band_stop is not empty, convert to list of lists
-        # [[low, high], [low, high], ...]
-        if self.params['band_stop']:
-            self.band_stop: list[list[float]] = [
-                self.params['band_stop'][i : i + 2]  # type: ignore
-                for i in range(0, len(self.params['band_stop']), 2)  # type: ignore
-            ]
-        # If fft_mask is not empty, convert to list of lists
-        # [[low, high, multiplier], [low, high, multiplier], ...]
-        if self.params['fft_mask']:
-            self.fft_mask: list[list[float]] = [
-                self.params['fft_mask'][i : i + 3]  # type: ignore
-                for i in range(0, len(self.params['fft_mask']), 3)  # type: ignore
-            ]
+        # Convert band_stop to [[low, high], ...] and fft_mask to
+        # [[low, high, multiplier], ...]
+        self.band_stop: list[list[float]] = [
+            self.params['band_stop'][i : i + 2]  # type: ignore
+            for i in range(0, len(self.params['band_stop'] or []), 2)  # type: ignore
+        ]
+        self.fft_mask: list[list[float]] = [
+            self.params['fft_mask'][i : i + 3]  # type: ignore
+            for i in range(0, len(self.params['fft_mask'] or []), 3)  # type: ignore
+        ]
         # Assign filter parameters to variables
         self.sampling_rate: float = self.params['sampling_rate']  # type: ignore
         self.fast_rms = CausalEmgRms(self.sampling_rate, self.params['fast_rms_window_ms'],
@@ -90,31 +89,50 @@ class EMGProcessor(Node):
         self.hpf_cutoff: float = self.params['hpf_cutoff']  # type: ignore
         self.lpf_cutoff: float = self.params['lpf_cutoff']  # type: ignore
         self.ema_decay: float = self.params['ema_decay']  # type: ignore
+        hop_ms: float = self.params['processed_hop_ms']  # type: ignore
+        guard_ms: float = self.params['processed_guard_ms']  # type: ignore
+        if not (np.isfinite(hop_ms) and np.isfinite(guard_ms) and hop_ms >= 0 and guard_ms >= 0):
+            raise ValueError('processed_hop_ms i processed_guard_ms ne smiju biti negativni.')
+        if hop_ms:
+            self.hop: int = min(self.window_size_fft,
+                                max(1, round(hop_ms * self.sampling_rate / 1000)))
+        else:
+            self.hop = self.window_size_fft
+        sliding = self.hop < self.window_size_fft
+        self.guard: int = round(guard_ms * self.sampling_rate / 1000) if sliding else 0
+        self.freqs, gain = spectral_gain(
+            self.window_size_fft, self.sampling_rate, self.hpf_cutoff, self.lpf_cutoff,
+            self.band_stop, self.fft_mask)
+        self.envelope = EmgEnvelope(gain, self.window_ema, self.hop, self.guard,
+                                    self.params['rectify'], self.params['smooth'])
         self.get_logger().info(f'Sampling rate: {self.sampling_rate}')
         self.get_logger().info(f'FFT window size: {self.window_size_fft}')
+        if sliding:
+            self.get_logger().info(
+                f'FFT block slides by {self.hop} samples, guard {self.guard} samples: '
+                f'a sample is published {1000 * self.guard / self.sampling_rate:.0f} to '
+                f'{1000 * (self.guard + self.hop) / self.sampling_rate:.0f} ms after it arrives')
+        else:
+            self.get_logger().info('FFT blocks do not overlap: a sample waits up to one block')
         self.get_logger().info(f'EMA window size: {self.window_size_ema}')
-        if self.params['band_stop']:
+        if self.band_stop:
             self.get_logger().info(f'Band-stop frequencies: {self.band_stop}')
         self.get_logger().info(f'High pass cutoff frequency: {self.hpf_cutoff}')
         self.get_logger().info(f'Low pass cutoff frequency: {self.lpf_cutoff}')
-        if self.params['fft_mask']:
+        if self.fft_mask:
             self.get_logger().info(f'FFT custom mask length: {len(self.fft_mask)}')
         self.get_logger().info(f'Rectify signal: {self.params["rectify"]}')
         self.get_logger().info(f'Smooth signal: {self.params["smooth"]}')
         self.get_logger().info(f'EMA decay factor: {self.ema_decay}')
         self.get_logger().info(f'Queue size: {self.params["queue_size"]}')
 
-        # Initialize empty lists and msgs for FFT
-        self.emg_ch1: collections.deque = collections.deque()
-        self.timestamp: collections.deque = collections.deque()
+        # Stamps of the newest block, for the FFT message
+        self.timestamp: collections.deque = collections.deque(maxlen=self.window_size_fft)
         self.frame_id: str = ''
         self.last_stamp_ns = None
+        self.since_fft: int = 0
         self.fft_msg: Fft = Fft()
-        # Initialize empty lists and msgs for processed EMG - more than 1 batch is
-        # stored to allow for sliding window smoothing
         self.processed_emg_msg: Emg = Emg()
-        self.emg_ch1_ifft_hist: list[np.ndarray] = []
-        self.timestamp_hist: list[collections.deque] = []
 
         # Create publishers
         self.publisher_fft: Publisher = self.create_publisher(
@@ -161,128 +179,38 @@ class EMGProcessor(Node):
             or not 0 < stamp_ns - self.last_stamp_ns <= 20_000_000
         ):
             # A disconnected sensor must warm up again before emitting features.
-            for batch in (self.emg_ch1, self.timestamp,
-                          self.emg_ch1_ifft_hist, self.timestamp_hist):
-                batch.clear()
+            self.envelope.reset()
+            self.timestamp.clear()
+            self.since_fft = 0
         self.frame_id = emg_msg.header.frame_id
         self.last_stamp_ns = stamp_ns
-        # Buffer channel 1 for FFT.
-        self.emg_ch1.append(emg_msg.emg_ch1)
-        # Timestamp of data
         self.timestamp.append(stamp)
-        if len(self.emg_ch1) >= self.window_size_fft:
-            # Perform FFT, filtering and iFFT when enough data is collected
-            self.fft_filter_publish()
-            # Append iFFT data and orig_timestamp to history for smoothing
-            self.emg_ch1_ifft_hist.append(np.asarray(self.fft_msg.ifft_emg_ch1))
-            self.timestamp_hist.append(
-                copy.deepcopy(self.fft_msg.orig_timestamp.copy())
-            )
-            # Clean EMG and timestamp data lists
-            for data_queue in (self.emg_ch1, self.timestamp):
-                data_queue.clear()
-            if len(self.timestamp_hist) == 2:
-                # Append window_size-1 samples from second last IFFT sample to last
-                # to enable continuous windowing
-                self.rectify_smooth_publish(
-                    emg_ch1_extend_batch=np.fromiter(
-                        itertools.chain(
-                            self.emg_ch1_ifft_hist[0][-self.window_size_ema + 1 :],
-                            self.emg_ch1_ifft_hist[1],
-                        ),
-                        dtype=np.float32,
-                    ),
-                    # Only keep timestamp from last samples
-                    timestamp=self.timestamp_hist[1],
-                )
-                # Delete first list elements to move last batch to first position
-                del (
-                    self.emg_ch1_ifft_hist[0],
-                    self.timestamp_hist[0],
-                )
+        self.since_fft += 1
+        processed = self.envelope.push(stamp, emg_msg.emg_ch1)
+        if processed is None or not rclpy.ok():
+            return
+        if self.since_fft >= self.window_size_fft:
+            # A sliding block still reports its spectrum once per block length.
+            self.since_fft = 0
+            self.publish_fft()
+        self.processed_emg_msg.header.frame_id = self.frame_id
+        for sample_stamp, sample in processed:
+            self.processed_emg_msg.header.stamp = sample_stamp
+            self.processed_emg_msg.emg_ch1 = sample
+            self.publisher_processed.publish(self.processed_emg_msg)
 
-    def fft_filter_publish(self) -> None:
-        """Perform FFT, filtering, iFFT, rectify, smooth and publish processed EMG."""
-        # Compute FFT for channel 1
-        emg_ch1_fft: np.ndarray = scipy.fft.rfft(self.emg_ch1)
-        # Calculate frequencies
-        freqs: np.ndarray = scipy.fft.rfftfreq(
-            n=len(self.emg_ch1), d=1.0 / self.sampling_rate
-        )
-        # High-pass filtering
-        if self.hpf_cutoff:
-            emg_ch1_fft[freqs <= self.hpf_cutoff] = 0.0
-        # Low-pass filtering
-        if self.lpf_cutoff:
-            emg_ch1_fft[freqs >= self.lpf_cutoff] = 0.0
-        # Filter out band stop frequencies
-        if self.params['band_stop']:
-            for band in self.band_stop:
-                emg_ch1_fft[np.logical_and(freqs >= band[0], freqs <= band[1])] = 0.0
-        # Multiply frequency ranges with custom provided multiplier
-        if self.params['fft_mask']:
-            for mask in self.fft_mask:
-                emg_ch1_fft[np.logical_and(freqs >= mask[0], freqs <= mask[1])] *= mask[
-                    2
-                ]
-
-        # Compute inverse FFT to reconstruct filtered signal
-        emg_ch1_ifft: np.ndarray = scipy.fft.irfft(emg_ch1_fft)
-
-        # Populate ROS msg with FFT and iFFT data and publish
+    def publish_fft(self) -> None:
+        """Publish the filtered spectrum and the filtered block it gives."""
         self.fft_msg.header.frame_id = self.frame_id
         # Frequencies and original timestamp
-        self.fft_msg.fft_freqs = freqs.tolist()
-        self.fft_msg.orig_timestamp = self.timestamp
+        self.fft_msg.fft_freqs = self.freqs.tolist()
+        self.fft_msg.orig_timestamp = list(self.timestamp)
         # Keep last timestamp only for header
         self.fft_msg.header.stamp = self.timestamp[-1]
         # Channel 1
-        self.fft_msg.amp_emg_ch1 = np.abs(emg_ch1_fft).tolist()
-        self.fft_msg.ifft_emg_ch1 = emg_ch1_ifft.tolist()
-
-        if rclpy.ok():
-            self.publisher_fft.publish(self.fft_msg)
-
-    def rectify_smooth_publish(
-        self,
-        emg_ch1_extend_batch: np.ndarray,
-        timestamp: collections.deque,
-    ) -> None:
-        """Publish rectified and optionally smoothed channel 1 samples."""
-        samples = emg_ch1_extend_batch
-        if self.params['rectify']:
-            samples = np.abs(samples, dtype=np.float32)
-        if self.params['smooth']:
-            windows = rolling_window(samples, self.window_size_ema)
-            samples = np.average(windows, axis=-1, weights=self.window_ema)
-        else:
-            samples = samples[self.window_size_ema - 1:]
-
-        self.processed_emg_msg.header.frame_id = self.frame_id
-        if rclpy.ok():
-            for stamp, sample in zip(timestamp, samples.astype(np.float32).tolist()):
-                self.processed_emg_msg.header.stamp = stamp
-                self.processed_emg_msg.emg_ch1 = sample
-                self.publisher_processed.publish(self.processed_emg_msg)
-
-
-def rolling_window(emg_arr: np.ndarray, window_size: int) -> np.ndarray:
-    """Apply rolling window to 1D numpy array and return with shape without copying.
-    [length - window_size + 1, window_size]
-
-    Args:
-        emg_arr (np.array): emg signal to apply rolling window on
-        window (int): size of the window
-
-    Returns:
-        2D np.array: array with window_size in each row
-    """
-    shape: tuple = emg_arr.shape[:-1] + (
-        emg_arr.shape[-1] - window_size + 1,
-        window_size,
-    )
-    strides: tuple = emg_arr.strides + (emg_arr.strides[-1],)
-    return np.lib.stride_tricks.as_strided(emg_arr, shape=shape, strides=strides)
+        self.fft_msg.amp_emg_ch1 = np.abs(self.envelope.spectrum).tolist()
+        self.fft_msg.ifft_emg_ch1 = self.envelope.filtered.tolist()
+        self.publisher_fft.publish(self.fft_msg)
 
 
 def main(args=None) -> None:

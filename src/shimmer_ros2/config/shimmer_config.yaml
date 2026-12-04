@@ -12,8 +12,9 @@ emg_publisher:
     stream_test_signal: False
     # Zero ADC offset using test signal before data acquisition
     zero_test_signal: 4 # Calibration duration in seconds (0 - no calibration)
-    # Size of the queue for asynchronous publishing on topic
-    queue_size: 10
+    # Size of the queue for asynchronous publishing on topic. Samples arrive in
+    # Bluetooth bursts and all of them are published at once.
+    queue_size: 2048
 
 emg_processor:
   ros__parameters:
@@ -59,7 +60,14 @@ emg_processor:
     # otherwise) 
     ema_decay: 2.5e-4
     # Queue size for FFT and smoothing
-    queue_size: 10
+    queue_size: 2048
+    # The FFT block advances by this many ms and only its new samples are
+    # published, so processed EMG lags raw EMG by guard to guard + hop.
+    # 0.0 restores separate blocks: each sample then waits up to one whole block.
+    processed_hop_ms: 25.0
+    # Newest part of a sliding block left to the next block (ms). The filter
+    # distorts the samples closest to the end of a block.
+    processed_guard_ms: 20.0
 
 emg_calibration:
   ros__parameters:

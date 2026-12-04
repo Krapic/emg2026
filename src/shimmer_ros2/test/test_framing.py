@@ -1,6 +1,8 @@
 """Check frame recovery with noise, payload zeros and counter rollover."""
 
-from shimmer_ros2.shimmer_api.framing import pop_emg_frame
+import pytest
+
+from shimmer_ros2.shimmer_api.framing import pop_emg_frame, pop_emg_frames
 
 
 def frame(ticks):
@@ -66,3 +68,52 @@ def test_stop_waits_through_initial_silence_and_drains_after_ack():
     assert device.ser.reads == 6
     assert device.ser.reset
     assert device.ser.timeout == 5.0
+
+
+def test_pops_every_frame_with_two_following_boundaries():
+    packets = [frame(1000 + 64 * i) for i in range(10)]
+    buffer = bytearray(b''.join(packets))
+    assert pop_emg_frames(buffer, 18, 64) == packets[:8]
+    assert buffer == b''.join(packets[8:])
+    assert pop_emg_frames(buffer, 18, 64) == []
+
+
+def test_reader_takes_everything_waiting_and_waits_only_when_nothing_is_complete():
+    import serial
+
+    from shimmer_ros2.shimmer_api.emg import ShimmerEMG
+
+    class FakeSerial:
+        def __init__(self, waiting):
+            self.waiting = bytearray(waiting)
+            self.arriving = []
+            self.requests = []
+
+        @property
+        def in_waiting(self):
+            return len(self.waiting)
+
+        def read(self, size):
+            self.requests.append(size)
+            if not self.waiting and self.arriving:
+                # A blocking read returns once the next bytes arrive.
+                self.waiting.extend(self.arriving.pop(0))
+            chunk = bytes(self.waiting[:size])
+            del self.waiting[:size]
+            return chunk
+
+    packets = [frame(1000 + 64 * i) for i in range(11)]
+    device = ShimmerEMG('/dev/test', None, None)
+    device.framesize = 18
+    device.clock_step = 32768
+    device.sampling_rate = 512.0
+    device._emg_stream_buffer = bytearray()
+    device.ser = FakeSerial(b''.join(packets[:10]))
+    # A burst is read in one call instead of one frame per timer tick.
+    assert device.read_available_frames() == packets[:8]
+    assert device.ser.requests == [180]
+    device.ser.arriving = [packets[10]]
+    assert device.read_available_frames() == [packets[8]]
+    assert device.ser.requests == [180, 18]
+    with pytest.raises(serial.SerialException):
+        device.read_available_frames()

@@ -48,7 +48,8 @@ class GripEstimator(Node):
             self.create_subscription(Emg, topic, lambda msg, key=topic: self.receive(key, msg),
                                      2048)
         self.create_service(LoadGripModel, 'load_grip_model', self.load_model)
-        self.create_timer(0.05, self.estimate)
+        # Processed EMG arrives every 25 ms; a slower timer would only add delay.
+        self.create_timer(0.02, self.estimate)
 
     def load_model(self, request, response):
         try:
