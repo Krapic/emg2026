@@ -189,7 +189,7 @@ def run_test(node, directory):
         # Estimates now arrive every 25 ms, so each target is published once, about
         # 0.5 s ahead. Holding the estimate over that lead is off by 32 N, and so is a
         # forecast stamped with the wrong time. Noise of 0.1 N in the estimate already
-        # keeps the forecast near 24 N.
+        # keeps the forecast between 22 and 25 N.
         assert forecast_rmse < 30, forecast_rmse
         forecast_age_ms = sorted((received - stamp) / 1e6 for stamp, _, received in forecasts)
         lead_ms = age_ms[len(age_ms) // 2] - forecast_age_ms[len(forecast_age_ms) // 2]
