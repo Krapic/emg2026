@@ -28,7 +28,7 @@ colcon build --symlink-install --cmake-args -DAMENT_CMAKE_SYMLINK_INSTALL=OFF
 
 Stara mapa `emg2026` iz ZIP arhive nije klon i `git pull` u njoj ne radi. Preimenuj je i kloniraj repozitorij iznova.
 
-- [ ] `self-test` završava retkom s RMSE-om validacije i prognoze, bez greške. Na GitHubu validacija daje oko 0,86 N.
+- [ ] `self-test` završava retkom s RMSE-om validacije i prognoze, bez greške. Na GitHubu validacija daje oko 0,1 N, a medijan starosti procjene oko 50 ms.
 
 ## 2. Senzori pojedinačno
 
@@ -57,6 +57,9 @@ Nakon svake snimke provjeri ispis:
 - [ ] Ostvarene frekvencije su blizu 512 Hz za EMG i 200 Hz za silu, a pokrivenost je iznad 80 %.
 - [ ] Vršna sila u `P02_mvc` je stvarni maksimalni stisak, a ne nekoliko njutna.
 - [ ] U tablici faza držana sila prati cilj na sve četiri razine i nema retka s uskličnikom.
+- [ ] Redak „Medijan kašnjenja od uzorka do primitka” pokazuje sirovi EMG ispod oko 100 ms, a obrađeni EMG 20 do 45 ms iznad sirovog. Do 4. prosinca bilo je oko 330 i 630 ms. Zapiši oba broja: na opremi još nisu izmjerena.
+
+Ako je kašnjenje i dalje nekoliko stotina milisekundi, ponesi zapisnike iz `.lab-run/`. Ako je obrađeni EMG nemirniji ili procjena lošija nego prije, u `src/shimmer_ros2/config/shimmer_config.yaml` postavi `processed_hop_ms: 0.0`, ponovi izgradnju iz 1. koraka i usporedi. Ta vrijednost vraća obradu u odvojenim blokovima od 0,5 s.
 
 Ako izvještaj javi da razine nisu praćene, ponovi pokus pod novom oznakom, primjerice `P02_pokus1b`. U snimkama P01 nitko nije stiskao, pa model učen na njima ne govori ništa.
 
@@ -77,7 +80,7 @@ Prag za „dovoljno dobro” još nije dogovoren s nastavnicima. Zapisani brojev
 
 ## 5. Procjena uživo i neovisna provjera
 
-- [ ] Uz aktivan model ispitanik stisne nekoliko puta. U PlotJuggleru se procijenjena sila po obliku poklapa s izmjerenom, uz vidljivo kašnjenje.
+- [ ] Uz aktivan model ispitanik stisne nekoliko puta. U PlotJuggleru se procijenjena sila po obliku poklapa s izmjerenom. Zabilježi koliko za njom zaostaje; do 4. prosinca zaostajala je oko 0,6 s.
 - [ ] `python3 scripts/analiza.py evaluate --recordings P02_pokus3` daje pogrešku na snimci koju model nije vidio ni pri učenju ni pri validaciji. To je broj za seminar.
 - [ ] Zelena krivulja prognoze nastavlja se na procijenjenu silu i pri stisku je prestiže, bez skokova i bez bježanja izvan raspona sile.
 - [ ] `python3 scripts/analiza.py predict --recordings P02_pokus3` pokazuje je li prognoza bolja od zadržavanja zadnje procjene. Tumačenje je u [PREDIKCIJA.md](PREDIKCIJA.md#provjera-na-snimkama).

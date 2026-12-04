@@ -7,7 +7,7 @@ ROS 2 Humble projekt koji iz signala senzora Shimmer3 EMG procjenjuje silu stisk
 ## Kako radi
 
 1. `shimmer_ros2` čita EMG s jednog ili više Shimmera, a `godirect_ros2` silu s dinamometra.
-2. `emg_processor` filtrira EMG u frekvencijskoj domeni, ispravlja ga i gladi. Zasebno objavljuje kauzalni RMS u `emg_fast_rms` za pokuse s kraćim kašnjenjem.
+2. `emg_processor` filtrira EMG u frekvencijskoj domeni na bloku koji se pomiče svakih 25 ms, ispravlja ga i gladi. Zasebno objavljuje kauzalni RMS u `emg_fast_rms` za pokuse s kraćim kašnjenjem.
 3. `./pokreni.sh record` snima obrađeni EMG i izmjerenu silu dok ispitanik prati zadane razine stiska.
 4. `./pokreni.sh train` uči linearni model s vremenskim odgodama EMG-a do 500 ms.
 5. Uz učitan model sustav objavljuje procijenjenu silu na `/grip_force_estimated` pri 200 Hz.

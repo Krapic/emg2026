@@ -78,13 +78,13 @@ Cijeli postupak je u `src/shimmer_ros2/shimmer_ros2/grip_forecast.py`, koristi s
 
 ## Uživo
 
-Čvor `grip_estimator` uz `/grip_force_estimated` objavljuje i `/grip_force_predicted`. Nakon svake nove skupine procjena ponovno prilagođava model i objavljuje prognozu od zadnje procjene do 500 ms iza nje, u koracima od 25 ms. Vremenska oznaka svake poruke je trenutak na koji se prognoza odnosi. PlotJuggler je prikazuje zelenom krivuljom uz izmjerenu i procijenjenu silu.
+Čvor `grip_estimator` uz `/grip_force_estimated` objavljuje i `/grip_force_predicted`. Nakon svake nove skupine procjena ponovno prilagođava model i objavljuje prognozu za trenutke do 500 ms iza zadnje procjene koje ranija skupina nije pokrila, na mreži od 25 ms. Otkad procjene stižu svakih 20 do 25 ms, a ne u blokovima od pola sekunde, to je po jedna nova točka, oko 500 ms unaprijed: tok je prognoza sa stalnom prednošću. Vremenska oznaka svake poruke je trenutak na koji se prognoza odnosi. PlotJuggler je prikazuje zelenom krivuljom uz izmjerenu i procijenjenu silu.
 
 - Prognoza kreće kad postoji jedna sekunda neprekinute procjene, a nakon prekida EMG-a čeka novu.
 - Modeli istrenirani nakon ove izmjene pamte raspon sile iz učenja i prognoza uživo ne izlazi iz njega.
 - Horizont se mijenja parametrom `prediction_horizon_ms` čvora, odnosno istoimenim argumentom datoteke `grip_services.launch.py`. Vrijednost 0 isključuje prognozu.
 
-Procjena kasni: obrađeni EMG stiže u blokovima od pola sekunde, u postojećim snimkama s medijanom od 605 do 656 ms nakon uzorka. Horizont od 500 ms zato uglavnom nadoknađuje to kašnjenje i dovodi krivulju otprilike do sadašnjeg trenutka. Za prognozu koja stvarno prethodi stisku treba ili dulji horizont ili kraći blok obrade.
+Do 4. prosinca procjena je kasnila: obrađeni EMG stizao je u blokovima od pola sekunde, u tadašnjim snimkama s medijanom od 598 do 689 ms nakon uzorka. Horizont od 500 ms zato je uglavnom samo nadoknađivao to kašnjenje. Obrada sada pomiče blok svakih 25 ms, a čitač Shimmera objavljuje sve pristigle uzorke, pa bi prognoza trebala stvarno prethoditi stisku. Novo kašnjenje na opremi još nije izmjereno; za svaku snimku ispisuje ga `python3 scripts/analiza.py check OZNAKA`.
 
 ## Provjera na snimkama
 
@@ -108,7 +108,7 @@ Stanje na priloženim snimkama, s referentnim modelom, kao promjena RMSE-a u odn
 
 Prediktor na tim snimkama zasad nije pokazao jasnu korist: razlike su male i nisu dosljedne. Snimke su za tu ocjenu loša podloga, jer sadrže nekoliko naglih slobodnih stisaka i model koji pri stisku griješi 25 N. Na čistom sintetičkom valu, čiji je nastavak poznat, prognoza je točna na stoti dio njutna, pa je sam postupak ispravan.
 
-Glavno ograničenje je osjetljivost na šum. Kad se istom valu amplitude 35 N doda šum od oko 1 N, prednost pred zadržavanjem pada na 8 do 18 %. To se vidi i uživo: u sintetičkom testu u ROS-u procjena ima RMSE oko 0,85 N, a prognoza je u dva prolaza imala 13,9 i 19,9 N. Zadržavanje zadnje procjene dalo bi oko 19 N, pa je prognoza u najboljem slučaju nešto bolja, a u najgorem jednaka.
+Glavno ograničenje je osjetljivost na šum. Kad se istom valu amplitude 35 N doda šum od oko 1 N, prednost pred zadržavanjem pada na 8 do 18 %. To se vidi i uživo. Dok je obrada radila u blokovima, prognoze su imale prednost od 25 do 500 ms; procjena je u sintetičkom testu u ROS-u imala RMSE oko 0,85 N, a prognoza u dva prolaza 13,9 i 19,9 N, uz oko 19 N za zadržavanje zadnje procjene. Uz kliznu obradu svaka prognoza ima prednost od oko 500 ms: procjena ima RMSE 0,10 N, prognoza 21,95 N, a zadržavanje zadnje procjene na toj prednosti griješi 32 N. Već šum od 0,1 N tako odvodi prognozu čistog vala s 0 na dvadesetak njutna.
 
 Prozor od jedne sekunde prekratak je da se iz zašumljene procjene pouzdano odredi kamo signal ide. Dulji prozor s više odgoda na sintetičkom valu prepolovi pogrešku, ali je na stvarnim snimkama lošiji od zadržavanja, jer stisak nije pravilno titranje. Postavke su zato ostale one koje su bolje na stvarnim snimkama.
 

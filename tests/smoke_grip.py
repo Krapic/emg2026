@@ -186,10 +186,11 @@ def run_test(node, directory):
         forecast_rmse = math.sqrt(sum(
             (value - node.force_at((stamp - node.anchor) / NS)) ** 2
             for stamp, value, _ in forecasts) / len(forecasts))
-        # Noise in the estimate keeps the forecast far from exact: holding the estimate
-        # over these leads of up to 0.5 s is off by about 19 N. A forecast stamped with
-        # the wrong time or running away would be off by more than the wave's own 25 N.
-        assert forecast_rmse < 22, forecast_rmse
+        # Estimates now arrive every 25 ms, so each target is published once, about
+        # 0.5 s ahead. Holding the estimate over that lead is off by 32 N, and so is a
+        # forecast stamped with the wrong time. Noise of 0.1 N in the estimate already
+        # keeps the forecast near 24 N.
+        assert forecast_rmse < 30, forecast_rmse
         forecast_age_ms = sorted((received - stamp) / 1e6 for stamp, _, received in forecasts)
         lead_ms = age_ms[len(age_ms) // 2] - forecast_age_ms[len(forecast_age_ms) // 2]
         assert lead_ms > 100, lead_ms
