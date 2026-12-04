@@ -1,0 +1,5 @@
+[INFO] [1796384500.032378811] [shimmer1.emg_publisher]: Port /dev/rfcomm0 opened: True
+[INFO] [1796384505.042048200] [shimmer1.emg_publisher]: Stopping data stream!
+[ERROR] [1796384505.334803275] [shimmer1.emg_publisher]: Did not recieve SHIMMERNAME_RESPONSE
+Shimmer /dev/rfcomm0: No valid device-name response
+[ros2run]: Process exited with failure 1

@@ -34,6 +34,9 @@ class Fixture(Node):
         self.force = self.create_publisher(GripForce, '/grip_force_stream', 1024)
         self.create_subscription(GripForce, '/grip_force_estimated', self.receive, 1024)
         self.create_subscription(GripForce, '/grip_force_predicted', self.receive_forecast, 1024)
+        self.fast_rms = []
+        self.create_subscription(Emg, f'/shimmer{shimmers[0]}/emg_fast_rms',
+                                 self.fast_rms.append, 100)
         self.anchor = self.get_clock().now().nanoseconds
         self.start = time.monotonic()
         self.next_index = [0, 0]
@@ -126,6 +129,9 @@ def run_test(node, directory):
         assert node.wait(lambda: 'SPREMNO.' in launcher_log.read_text()
                          or launcher.poll() is not None, 20), launcher_log.read_text()
         assert 'SPREMNO.' in launcher_log.read_text(), launcher_log.read_text()
+        assert node.wait(lambda: len(node.fast_rms) >= 10, 3), 'Nema brzog EMG RMS-a.'
+        assert all(math.isfinite(msg.emg_ch1) and msg.emg_ch1 > 0 for msg in node.fast_rms)
+        assert all(msg.header.frame_id == SENSORS[node.shimmers[0] - 1] for msg in node.fast_rms)
         state = json.loads((state_dir / 'state.json').read_text())
         assert state['shimmers'] == node.shimmers, state
         print('Pokretač, obrada i servisi spremni na sintetičkim tokovima.', flush=True)

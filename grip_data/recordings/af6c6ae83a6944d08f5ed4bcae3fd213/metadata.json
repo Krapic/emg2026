@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "recording_id": "af6c6ae83a6944d08f5ed4bcae3fd213",
+  "session": "provjera_4C91_1204",
+  "created_utc": "2026-12-04T11:48:50.887521+00:00",
+  "start_ns": 1796384899260842696,
+  "end_ns": 1796384929260842696,
+  "phases": [],
+  "mvc_n": null,
+  "emg_topics": [
+    "/shimmer1/emg_processed"
+  ],
+  "raw_emg_topics": [
+    "/shimmer1/emg_stream"
+  ],
+  "force_topic": "/grip_force_stream",
+  "features": [
+    "/shimmer1/emg_processed/ch1_mv"
+  ],
+  "frame_ids": {
+    "/shimmer1/emg_processed": [
+      "Shimmer_4C91"
+    ],
+    "/grip_force_stream": [
+      "grip"
+    ]
+  },
+  "raw_frame_ids": {
+    "/shimmer1/emg_stream": [
+      "Shimmer_4C91"
+    ]
+  },
+  "streams": {
+    "/shimmer1/emg_processed": {
+      "samples": 15360,
+      "expected_hz": 512.0,
+      "observed_hz": 512.0,
+      "frequency_error_percent": 0.0,
+      "received_hz": 511.2421013173985,
+      "median_receipt_delay_ms": 598.1788214999999,
+      "p95_receipt_delay_ms": 787.8677630000001,
+      "non_increasing": 0,
+      "max_gap_ms": 1.953125
+    },
+    "/shimmer1/emg_stream": {
+      "samples": 15360,
+      "expected_hz": 512.0,
+      "observed_hz": 512.0,
+      "frequency_error_percent": 0.0,
+      "received_hz": 511.47579151740746,
+      "median_receipt_delay_ms": 287.4274835,
+      "p95_receipt_delay_ms": 303.3114245,
+      "non_increasing": 0,
+      "max_gap_ms": 1.953125
+    },
+    "/grip_force_stream": {
+      "samples": 6001,
+      "expected_hz": 200.0,
+      "observed_hz": 200.03588925237005,
+      "frequency_error_percent": 0.017944626185029122,
+      "received_hz": 199.9857736586826,
+      "median_receipt_delay_ms": 55.942106,
+      "p95_receipt_delay_ms": 95.452653,
+      "non_increasing": 42,
+      "max_gap_ms": 23.729684
+    }
+  },
+  "alignment": "force_header_stamp_with_bounded_linear_emg_interpolation",
+  "timing_basis": "ROS header timestamps; no hardware synchronization or delay correction",
+  "max_emg_gap_ns": 20000000,
+  "aligned_rows": 6001,
+  "coverage_fraction": 0.9993981477999999
+}

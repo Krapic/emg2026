@@ -6,6 +6,7 @@ Needs only Python and NumPy, so it also runs without ROS and without equipment:
     python scripts/analiza.py check P01_ucenje     targets and held force by phase
     python scripts/analiza.py evaluate             newest model on its own recordings
     python scripts/analiza.py predict              forecast of the estimate against holding it
+    python scripts/analiza.py fit-static P01_ucenje --validation P01_validacija
 """
 
 import argparse
@@ -15,7 +16,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src/shimmer_ros2'))
 
-from shimmer_ros2 import grip_report  # noqa: E402
+from shimmer_ros2 import fast_emg_report, grip_report  # noqa: E402
+from shimmer_ros2.fast_emg import HOP_MS, WINDOW_MS  # noqa: E402
 
 
 def show_table(header, rows):
@@ -146,26 +148,35 @@ def predict(root, model_name, recording_names, horizons_ms):
     for recording_id in recording_ids:
         result = grip_report.forecast_report(root, model, recording_id, horizons_ms)
         print()
-        print(f"{result['session']}: do {result['against_force'][0]['forecasts']} prognoza "
-              'po horizontu, RMSE u N')
+        print(f"{result['session']}: RMSE prognoze sile u N")
 
         def cells(row):
             if not row['forecasts']:
                 return ['–', '–', '–']
-            change = row['forecast_rmse_n'] / row['hold_rmse_n'] - 1
+            hold = row['hold_rmse_n']
+            change = f"{100 * (row['forecast_rmse_n'] / hold - 1):+.0f} %" if hold else '–'
             return [f"{row['forecast_rmse_n']:.2f}", f"{row['hold_rmse_n']:.2f}",
-                    f'{100 * change:+.0f} %']
+                    change]
+
+        def emg_cells(row):
+            errors = row.get('forecast_emg_shape_rmse', [None] * len(result['emg_features']))
+            return ['–' if error is None else f'{error:.3f}' for error in errors]
 
         show_table(
             ['HORIZONT', 'PROGNOZA', 'ZADRŽAVANJE', 'RAZLIKA',
-             'PROGNOZA*', 'ZADRŽAVANJE*', 'RAZLIKA*'],
-            [[f"{own['horizon_ms']} ms", *cells(own), *cells(measured)]
+             'PROGNOZA*', 'ZADRŽAVANJE*', 'RAZLIKA*', 'UZORCI',
+             *(f'OBLIK {name}' for name in result['emg_features'])],
+            [[f"{own['horizon_ms']} ms", *cells(own), *cells(measured),
+              str(measured['forecasts']), *emg_cells(measured)]
              for own, measured in zip(result['against_estimate'], result['against_force'])])
         show_warnings(result['session'], grip_report.evaluation_warnings(result))
     print()
     print('Stupci bez zvjezdice mjere prognozu prema kasnijoj procjeni, a stupci sa zvjezdicom '
           'prema izmjerenoj sili, gdje ulazi i pogreška same procjene. Negativna RAZLIKA znači '
           'da je prognoza bolja od zadržavanja zadnje procjene.')
+    print('OBLIK je bezdimenzijski RMSE prognoze i obrađenog EMG-a u ciljnim trenucima. '
+          'Oba niza imaju srednju vrijednost 0 i standardnu devijaciju 1 nakon standardizacije. '
+          'Za stalan niz rezultat nije definiran (–).')
 
 
 def main(arguments=None):
@@ -173,7 +184,8 @@ def main(arguments=None):
         description='Pregled snimki i modela sile stiska; radi bez ROS-a i opreme.')
     parser.add_argument('--data-dir', type=Path, default=ROOT / 'grip_data',
                         help='Mapa sa snimkama i modelima (zadano grip_data).')
-    actions = parser.add_subparsers(dest='action', metavar='list|check|evaluate|predict')
+    actions = parser.add_subparsers(
+        dest='action', metavar='list|check|evaluate|predict|fit-static|fast-emg')
     actions.add_parser('list', help='Sve snimke i modeli (zadano).')
     check = actions.add_parser('check', help='Ciljevi i držana sila po fazama snimke.')
     check.add_argument('recording', metavar='SNIMKA', help='Oznaka sesije ili ID snimke.')
@@ -191,8 +203,20 @@ def main(arguments=None):
     forecast.add_argument('--horizons', nargs='+', type=int, metavar='MS',
                           default=list(grip_report.HORIZONS_MS),
                           help='Horizonti prognoze u ms (zadano 100 250 500).')
+    fit = actions.add_parser('fit-static', help='Nauči statički operator iz EMG-a i izmjerene sile.')
+    fit.add_argument('training', metavar='SNIMKA', help='Snimka za učenje.')
+    fit.add_argument('--validation', metavar='SNIMKA', help='Odvojena snimka za provjeru.')
+    fit.add_argument('--alpha', type=float, default=1.0, help='Ridge regularizacija (zadano 1).')
+    fast = actions.add_parser('fast-emg', help='Izvanmrežni pokus s kauzalnim RMS-om sirovog EMG-a.')
+    fast.add_argument('training', metavar='SNIMKA', help='Snimka sirovog EMG-a i sile za učenje.')
+    fast.add_argument('--validation', required=True, metavar='SNIMKA', help='Snimka za provjeru.')
+    fast.add_argument('--window-ms', type=float, default=WINDOW_MS, help='Prozor RMS-a u ms.')
+    fast.add_argument('--hop-ms', type=float, default=HOP_MS, help='Korak RMS-a u ms.')
+    fast.add_argument('--horizons', nargs='+', type=int, default=[50, 100, 250],
+                      metavar='MS', help='Horizonti od primitka sirovog EMG-a.')
     args = parser.parse_args(arguments)
-    if args.action == 'predict' and not all(0 < horizon <= 2000 for horizon in args.horizons):
+    if args.action in ('predict', 'fast-emg') and not all(
+            0 < horizon <= 2000 for horizon in args.horizons):
         parser.error('--horizons moraju biti između 1 i 2000 ms.')
     root = args.data_dir.expanduser().resolve()
     try:
@@ -202,6 +226,23 @@ def main(arguments=None):
             evaluate(root, args.model, args.recordings)
         elif args.action == 'predict':
             predict(root, args.model, args.recordings, args.horizons)
+        elif args.action == 'fit-static':
+            training = grip_report.find_recording(root, args.training)
+            validation = grip_report.find_recording(root, args.validation) if args.validation else None
+            path = grip_report.fit_static_model(root, training, validation, args.alpha)
+            print(f'Model spremljen u {path}')
+            evaluate(root, str(path), [])
+        elif args.action == 'fast-emg':
+            training = grip_report.find_recording(root, args.training)
+            validation = grip_report.find_recording(root, args.validation)
+            rows = fast_emg_report.compare_fast_emg(root, training, validation, args.horizons,
+                                                    args.window_ms, args.hop_ms)
+            print(f'Kauzalni RMS, prozor {args.window_ms:g} ms, korak {args.hop_ms:g} ms.')
+            print('Horizont se mjeri od primitka sirovog EMG uzorka u snimaču.')
+            show_table(['HORIZONT', 'UZORCI', 'ZADRŽAVANJE [N]', 'IZRAVNA PROGNOZA [N]'],
+                       [[f"{row['horizon_ms']} ms", str(row['samples']),
+                         newtons(row['hold_rmse_n']), newtons(row['direct_rmse_n'])]
+                        for row in rows])
         else:
             list_everything(root)
     except KeyError as error:

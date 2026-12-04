@@ -86,3 +86,13 @@ def test_comparison_skips_targets_inside_an_outage():
     broken = grip_forecast.compare(kept, signal, signal)
     assert all(b['forecasts'] < c['forecasts'] for b, c in zip(broken, complete))
     assert all(row['forecast_rmse_n'] < 0.05 for row in broken)
+
+
+def test_shape_comparison_is_scale_free_and_undefined_for_constant_emg():
+    stamps = np.arange(2000) * STEP_NS
+    force = slow_wave(stamps / NS)
+    emg = np.column_stack((0.002 * force + 0.3, np.ones_like(force)))
+    row, = grip_forecast.compare(stamps, force, force, [250], emg=emg)
+    shape_rmse, constant_rmse = row['forecast_emg_shape_rmse']
+    assert shape_rmse < 0.01
+    assert constant_rmse is None

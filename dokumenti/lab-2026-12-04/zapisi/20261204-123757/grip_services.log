@@ -1,0 +1,20 @@
+[INFO] [launch]: All log files can be found below /home/ums-08/.ros/log/2026-12-04-12-38-14-252224-ums08-l6-16399
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [emg_processor-1]: process started with pid [16400]
+[INFO] [grip_estimator-2]: process started with pid [16402]
+[emg_processor-1] [INFO] [1796384294.498532490] [shimmer1.emg_processor]: Sampling rate: 512.0
+[emg_processor-1] [INFO] [1796384294.498754307] [shimmer1.emg_processor]: FFT window size: 256
+[emg_processor-1] [INFO] [1796384294.498960574] [shimmer1.emg_processor]: EMA window size: 156
+[emg_processor-1] [INFO] [1796384294.499173498] [shimmer1.emg_processor]: Band-stop frequencies: [[0.0, 0.0]]
+[emg_processor-1] [INFO] [1796384294.499366221] [shimmer1.emg_processor]: High pass cutoff frequency: 0.1
+[emg_processor-1] [INFO] [1796384294.499537254] [shimmer1.emg_processor]: Low pass cutoff frequency: 203.0
+[emg_processor-1] [INFO] [1796384294.499699708] [shimmer1.emg_processor]: FFT custom mask length: 62
+[emg_processor-1] [INFO] [1796384294.499870418] [shimmer1.emg_processor]: Rectify signal: True
+[emg_processor-1] [INFO] [1796384294.500028520] [shimmer1.emg_processor]: Smooth signal: True
+[emg_processor-1] [INFO] [1796384294.500188777] [shimmer1.emg_processor]: EMA decay factor: 0.00025
+[emg_processor-1] [INFO] [1796384294.500348892] [shimmer1.emg_processor]: Queue size: 2048
+[emg_processor-1] [INFO] [1796384294.521605943] [shimmer1.emg_processor]: Processing EMG data. Press Ctrl+C to stop ...
+[grip_estimator-2] [INFO] [1796384295.591179070] [grip_estimator]: Model aktiviran: /home/ums-08/Downloads/emg2026-main/grip_data/models/5a7118ac2e564532a642e958fdc0eb69.json
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [grip_estimator-2]: process has finished cleanly [pid 16402]
+[INFO] [emg_processor-1]: process has finished cleanly [pid 16400]

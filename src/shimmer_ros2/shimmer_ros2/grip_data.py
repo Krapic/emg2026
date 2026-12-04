@@ -11,6 +11,8 @@ NS = 1_000_000_000
 ID_PATTERN = re.compile(r'[0-9a-f]{32}')
 EMG_DELAYS_MS = (0, 50, 100, 200, 350, 500)
 MAX_EMG_GAP_NS = 20_000_000
+STATIC_KOOPMAN_KIND = 'static_koopman'
+LIFT_KNOTS = (0.25, 0.5, 0.75)
 
 
 def summarize(rows, expected_hz):
@@ -97,8 +99,32 @@ def delayed_emg(times, streams, delays_ms, max_gap_ns):
     return design.reshape(len(times), len(delays_ms) * design.shape[2]), valid
 
 
-def predict(x, mean, scale, intercept, coefficients):
-    return (x - mean) / scale @ coefficients + intercept
+def lift_emg(x, low, high):
+    """Normalize delayed EMG and add piecewise-linear observables."""
+    span = high - low
+    scaled = np.clip((x - low) / np.where(span > 0, span, 1.0), 0.0, 1.0)
+    scaled[:, span == 0] = 0.0
+    return np.column_stack([scaled, *(np.maximum(scaled - knot, 0) for knot in LIFT_KNOTS)])
+
+
+def model_lift(model, size):
+    if model.get('kind') != STATIC_KOOPMAN_KIND:
+        return None
+    low, high = (np.asarray(model[key], dtype=float) for key in ('emg_low_mv', 'emg_high_mv'))
+    if (low.shape != (size,) or high.shape != (size,)
+            or not np.isfinite(low).all() or not np.isfinite(high).all()
+            or np.any(high < low)):
+        raise ValueError('Nevaljan raspon EMG značajki statičkog operatora.')
+    return low, high
+
+
+def predict(x, mean, scale, intercept, coefficients, bounds=None, lift=None):
+    if lift is not None:
+        x = lift_emg(x, *lift)
+    values = (x - mean) / scale @ coefficients + intercept
+    if bounds is not None:
+        values = np.clip(values, *bounds)
+    return values
 
 
 def write_csv(path, header, rows):

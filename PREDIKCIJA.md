@@ -1,5 +1,64 @@
 # Predikcija sile stiska
 
+## Statički operator za procjenu sile
+
+Iz snimke sinkroniziranog EMG-a i dinamometra može se naučiti statički
+operator koji procjenjuje trenutačnu silu iz obrađenog EMG-a. Koristi iste
+vremenske odgode kao ridge model i dodaje po tri lomljene linearne značajke
+svakoj odgodi. Normalizacija koristi 1. i 99. percentil iz snimke za učenje.
+Vrijednosti izvan tog raspona ograničavaju se na rubove. Izlaz je ograničen
+na raspon od 0 N do najveće sile iz skupa za učenje.
+
+```bash
+python3 scripts/analiza.py fit-static SNIMKA_UCENJA --validation SNIMKA_PROVJERE
+python3 scripts/analiza.py predict ID_MODELA --recordings SNIMKA_PROVJERE
+./pokreni.sh estimate grip_data/models/ID_MODELA.json
+```
+
+Prve dvije naredbe rade bez ROS-a i opreme. Zadnja učitava model u pokrenuti
+estimator. Za ocjenu na novim pokusima koristi cijelu snimku koja nije
+sudjelovala u učenju. U laboratoriju zadrži iste uređaje, frekvenciju i
+položaj elektroda kao pri kalibraciji.
+
+U izvještaju `predict` stupac `PROGNOZA*` prikazuje RMSE prema dinamometru
+u N. Za svaki horizont uspoređuje predikciju i izmjerenu silu u vremenu na
+koje se prognoza odnosi. `ZADRŽAVANJE*` koristi zadnju dostupnu procjenu kao
+referentnu metodu. U stupcu `OBLIK` prognoza sile i obrađeni EMG u tim istim
+vremenima zasebno se centriraju i dijele svojom standardnom devijacijom.
+Njihov RMSE tada opisuje sličnost oblika bez jedinice. Stalan signal daje
+nedefiniranu vrijednost. Izvanmrežni izvještaj izdaje prognoze na razmacima
+od 50 ms, a čvor uživo izdaje ih kad stignu novi blokovi procjene.
+
+## Brzi EMG RMS za pokuse s malim kašnjenjem
+
+`/<shimmer>/emg_fast_rms` objavljuje RMS odstupanja kanala 1 od srednje
+vrijednosti kratkog prozora. Koristi samo već pristigle uzorke, po zadanom
+50 ms unatrag, i osvježava se približno svakih 25 ms. Odgovarajući
+ROS parametri čvora su `fast_rms_window_ms` i `fast_rms_hop_ms`.
+Nakon praznine veće od 20 ms kanal čeka da ponovno popuni cijeli prozor.
+
+U PlotJuggleru odaberi `/shimmer1/emg_fast_rms` u ROS 2 pretplatniku pa
+prikaži polje `emg_ch1`. Jedinica je mV. Ako je proces obrade već pokrenut
+sa starijim kodom, potrebno je ponovno pokretanje laboratorijskog pokretača
+da se pojavi novi topic. Procjena u N slijedi varijantu signala na
+`emg_processed` na kojoj je model treniran.
+
+```bash
+python3 scripts/analiza.py fast-emg dugi_stisak_ucenje_1204 \
+  --validation dugi_stisak_provjera_1204 --window-ms 50 --horizons 50 100 250
+```
+
+Izvanmrežni pokus ponavlja primitak sirovih paketa po zabilježenom
+`received_ns`. Značajke su trenutačni RMS i njegove promjene u dva zadnja
+koraka. Ridge model za svaki horizont uči iz sile u odgovarajućem budućem
+trenutku. Referenca je zadržavanje sile procijenjene za vrijeme primitka.
+To su horizonti od primitka uzorka, dok ih `predict` mjeri od oznake uzorka.
+Na dosadašnjem pokusu izravni model s brzim RMS-om imao je malo veći RMSE od
+zadržavanja. Rezultati i uvjeti mjerenja kašnjenja zabilježeni su u
+[laboratorijskom dnevniku](dokumenti/lab-2026-12-04/README.md).
+
+## Dinamički operator za prognozu
+
 Estimator iz EMG-a računa silu za trenutak u kojem je EMG izmjeren. Prediktor tu procjenu produljuje do pola sekunde unaprijed. Koristi Hankelovu dinamičku dekompoziciju modova (Hankel-DMD), isti pristup kao predikcijski korak u radu [Koopman-driven Grip Force Prediction Through EMG Sensing](https://arxiv.org/html/2409.17340) (Bazina i sur.).
 
 ## Kako radi

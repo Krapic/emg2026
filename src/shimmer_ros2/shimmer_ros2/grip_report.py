@@ -3,13 +3,17 @@
 Uses only NumPy, so the same checks run offline and can be called from the ROS services.
 """
 
+from datetime import datetime, timezone
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 import numpy as np
 
 from shimmer_ros2.grip_data import (
-    ID_PATTERN, MAX_EMG_GAP_NS, NS, delayed_emg, load_recording, metrics, predict,
+    EMG_DELAYS_MS, ID_PATTERN, MAX_EMG_GAP_NS, NS, STATIC_KOOPMAN_KIND, delayed_emg,
+    fit_model, lift_emg, load_recording, metrics, model_lift, predict, write_json,
 )
 from shimmer_ros2.grip_forecast import HORIZONS_MS, compare
 
@@ -123,12 +127,7 @@ def recording_warnings(report):
     return []
 
 
-def estimate_recording(root, model, recording_id):
-    """Apply a saved model to one recording.
-
-    Returns the metadata, the reference force and, for every row with enough
-    EMG history, the time, the measured force and the estimate.
-    """
+def _recording_estimates(root, model, recording_id):
     schema, times, emg, force = load_recording(root, recording_id)
     if schema != (model['features'], model['frame_ids'], model['emg_hz']):
         raise ValueError('Model i snimka nemaju iste EMG značajke, uređaje i frekvenciju.')
@@ -137,9 +136,62 @@ def estimate_recording(root, model, recording_id):
     design, valid = delayed_emg(times, [(times, emg)], model['emg_delays_ms'], MAX_EMG_GAP_NS)
     if not valid.any():
         raise ValueError(f'Snimka {recording_id} nema dovoljno neprekinute EMG povijesti.')
+    bounds = model['force_range_n'] if model.get('limit_estimate_to_force_range') else None
+    lift = model_lift(model, design.shape[1])
     estimate = predict(design[valid], np.asarray(model['mean']), np.asarray(model['scale']),
-                       model['intercept'], np.asarray(model['coefficients']))
-    return metadata, reference, times[valid], force[valid], estimate
+                       model['intercept'], np.asarray(model['coefficients']), bounds, lift)
+    return metadata, reference, times[valid], force[valid], estimate, emg[valid]
+
+
+def estimate_recording(root, model, recording_id):
+    """Return metadata, reference, timestamps, measured force and estimated force."""
+    return _recording_estimates(root, model, recording_id)[:-1]
+
+
+def fit_static_model(root, training_id, validation_id=None, alpha=1.0):
+    """Fit a static map from lifted EMG to current grip force."""
+    if not np.isfinite(alpha) or alpha <= 0:
+        raise ValueError('Regularizacija mora biti konačna i pozitivna.')
+    if validation_id == training_id:
+        raise ValueError('Za validaciju odaberite drugu snimku.')
+    (features, frames, rates), times, emg, force = load_recording(root, training_id)
+    design, valid = delayed_emg(times, [(times, emg)], EMG_DELAYS_MS, MAX_EMG_GAP_NS)
+    if np.count_nonzero(valid) < 50:
+        raise ValueError('Snimka nema dovoljno neprekinute EMG povijesti.')
+    x, y = design[valid], force[valid]
+    low, high = np.quantile(x, [0.01, 0.99], axis=0)
+    mean, scale, intercept, coefficients = fit_model(lift_emg(x, low, high), y, alpha)
+    bounds = [0.0, float(y.max())]
+    if bounds[1] <= 0:
+        raise ValueError('U snimci nema pozitivne sile.')
+    model = {
+        'version': 2, 'kind': STATIC_KOOPMAN_KIND, 'output': 'grip_force_n',
+        'created_utc': datetime.now(timezone.utc).isoformat(),
+        'features': features, 'frame_ids': frames, 'emg_hz': rates, 'alpha': alpha,
+        'emg_delays_ms': list(EMG_DELAYS_MS),
+        'emg_low_mv': low.tolist(), 'emg_high_mv': high.tolist(),
+        'mean': mean.tolist(), 'scale': scale.tolist(), 'intercept': intercept,
+        'coefficients': coefficients.tolist(), 'force_range_n': bounds,
+        'limit_estimate_to_force_range': True,
+        'training_ids': [training_id], 'validation_ids': [validation_id] if validation_id else [],
+        'training_rows': len(y), 'validation_rows': 0,
+        'training_metrics': metrics(y, predict(x, mean, scale, intercept, coefficients,
+                                               bounds, (low, high))),
+        'validation_metrics': None,
+    }
+    if validation_id:
+        _, _, _, measured, estimated = estimate_recording(root, model, validation_id)
+        model['validation_rows'] = len(measured)
+        model['validation_metrics'] = metrics(measured, estimated)
+
+    directory = Path(root) / 'models'
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f'{uuid4().hex}.json'
+    with TemporaryDirectory(dir=directory, prefix='.model-') as temporary:
+        staging = Path(temporary) / path.name
+        write_json(staging, model)
+        staging.rename(path)
+    return path
 
 
 def evaluate_model(root, model, recording_id):
@@ -176,10 +228,12 @@ def forecast_report(root, model, recording_id, horizons_ms=HORIZONS_MS):
     the later estimate, which isolates the forecast, and against the measured
     force, which also carries the error of the estimate itself.
     """
-    metadata, reference, times, force, estimate = estimate_recording(root, model, recording_id)
+    metadata, reference, times, force, estimate, emg = _recording_estimates(root, model, recording_id)
+    bounds = model.get('force_range_n')
     return {
         'recording_id': recording_id, 'session': metadata['session'],
         'grip_share': float(np.mean(force > GRIP_THRESHOLD * reference)),
-        'against_estimate': compare(times, estimate, estimate, horizons_ms),
-        'against_force': compare(times, estimate, force, horizons_ms),
+        'against_estimate': compare(times, estimate, estimate, horizons_ms, bounds=bounds),
+        'against_force': compare(times, estimate, force, horizons_ms, bounds=bounds, emg=emg),
+        'emg_features': model['features'],
     }

@@ -1,0 +1,33 @@
+QMetaObject::connectSlotsByName: No matching signal for on_buttonCloseStatus_clicked()
+Loading compatible plugins from directory:  "/opt/ros/humble/lib/plotjuggler_ros"
+"/opt/ros/humble/lib/plotjuggler_ros/libDataLoadROS2.so is a DataLoader plugin"
+"/opt/ros/humble/lib/plotjuggler_ros/libDataStreamROS2.so is a DataStreamer plugin"
+[WARN] [1796388647.049567751] [rclcpp]: logging was initialized more than once
+"/opt/ros/humble/lib/plotjuggler_ros/libTopicPublisherROS2.so is a StatePublisher plugin"
+Loading compatible plugins from directory:  "/opt/ros/humble/lib/plotjuggler"
+"/opt/ros/humble/lib/plotjuggler/libDataLoadCSV.so is a DataLoader plugin"
+"/opt/ros/humble/lib/plotjuggler/libDataLoadMCAP.so is a DataLoader plugin"
+"/opt/ros/humble/lib/plotjuggler/libDataLoadULog.so is a DataLoader plugin"
+"/opt/ros/humble/lib/plotjuggler/libDataStreamFoxgloveBridge.so is a DataStreamer plugin"
+"/opt/ros/humble/lib/plotjuggler/libDataStreamPlotJugglerBridge.so is a DataStreamer plugin"
+"/opt/ros/humble/lib/plotjuggler/libDataStreamSample.so is a DataStreamer plugin"  ...disabled, unless option -t is used
+"/opt/ros/humble/lib/plotjuggler/libDataStreamUDP.so is a DataStreamer plugin"
+"/opt/ros/humble/lib/plotjuggler/libDataStreamWebSocket.so is a DataStreamer plugin"
+"/opt/ros/humble/lib/plotjuggler/libDataStreamZMQ.so is a DataStreamer plugin"
+"/opt/ros/humble/lib/plotjuggler/libParserDataTamer.so is a MessageParser plugin"
+"/opt/ros/humble/lib/plotjuggler/libParserLineInflux.so is a MessageParser plugin"
+"/opt/ros/humble/lib/plotjuggler/libParserOMGIDL.so is a MessageParser plugin"
+"/opt/ros/humble/lib/plotjuggler/libParserROS1.so is a MessageParser plugin"
+"/opt/ros/humble/lib/plotjuggler/libParserROS2.so is a MessageParser plugin"
+"/opt/ros/humble/lib/plotjuggler/libProtobufParser.so is a MessageParser plugin"
+"/opt/ros/humble/lib/plotjuggler/libToolboxCSV.so is a Toolbox plugin"
+"/opt/ros/humble/lib/plotjuggler/libToolboxFFT.so is a Toolbox plugin"
+"/opt/ros/humble/lib/plotjuggler/libToolboxLuaEditor.so is a Toolbox plugin"
+"/opt/ros/humble/lib/plotjuggler/libToolboxQuaternion.so is a Toolbox plugin"
+Loading compatible plugins from directory:  "/opt/ros/humble/lib/plotjuggler/plugins"
+Plugin folder does not exist:  "/opt/ros/humble/lib/plotjuggler/plugins"
+Loading compatible plugins from directory:  "/home/ums-08/.local/share/PlotJuggler"
+Plugin folder does not exist:  "/home/ums-08/.local/share/PlotJuggler"
+QMetaObject::connectSlotsByName: No matching signal for on_pushButtonHelpTab2_clicked()
+Current version: "3.17.2" . Latest release version: "4.2.1"
+Telemetry reply received

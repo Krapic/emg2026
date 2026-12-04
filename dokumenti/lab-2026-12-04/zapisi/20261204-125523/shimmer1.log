@@ -1,0 +1,4 @@
+[INFO] [1796385326.842648082] [shimmer1.emg_publisher]: Port /dev/rfcomm0 opened: True
+[INFO] [1796385331.853660824] [shimmer1.emg_publisher]: Stopping data stream!
+Shimmer /dev/rfcomm0: device reports readiness to read but returned no data (device disconnected or multiple access on port?)
+[ros2run]: Process exited with failure 1

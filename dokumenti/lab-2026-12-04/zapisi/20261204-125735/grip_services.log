@@ -1,0 +1,59 @@
+[INFO] [launch]: All log files can be found below /home/ums-08/.ros/log/2026-12-04-12-57-49-520654-ums08-l6-20138
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [emg_processor-1]: process started with pid [20139]
+[INFO] [grip_estimator-2]: process started with pid [20141]
+[emg_processor-1] [INFO] [1796385469.767978842] [shimmer1.emg_processor]: Sampling rate: 512.0
+[emg_processor-1] [INFO] [1796385469.768320648] [shimmer1.emg_processor]: FFT window size: 256
+[emg_processor-1] [INFO] [1796385469.768621191] [shimmer1.emg_processor]: EMA window size: 156
+[emg_processor-1] [INFO] [1796385469.768920582] [shimmer1.emg_processor]: Band-stop frequencies: [[0.0, 0.0]]
+[emg_processor-1] [INFO] [1796385469.769253217] [shimmer1.emg_processor]: High pass cutoff frequency: 0.1
+[emg_processor-1] [INFO] [1796385469.769491552] [shimmer1.emg_processor]: Low pass cutoff frequency: 203.0
+[emg_processor-1] [INFO] [1796385469.769661603] [shimmer1.emg_processor]: FFT custom mask length: 62
+[emg_processor-1] [INFO] [1796385469.769840020] [shimmer1.emg_processor]: Rectify signal: True
+[emg_processor-1] [INFO] [1796385469.770003849] [shimmer1.emg_processor]: Smooth signal: True
+[emg_processor-1] [INFO] [1796385469.770164700] [shimmer1.emg_processor]: EMA decay factor: 0.00025
+[emg_processor-1] [INFO] [1796385469.770341820] [shimmer1.emg_processor]: Queue size: 2048
+[emg_processor-1] [INFO] [1796385469.791641022] [shimmer1.emg_processor]: Processing EMG data. Press Ctrl+C to stop ...
+[grip_estimator-2] [INFO] [1796385471.884181463] [grip_estimator]: Model aktiviran: /home/ums-08/Downloads/emg2026-main/grip_data/models/4C91_1204_ogranicena_procjena.json
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [grip_estimator-2]: sending signal 'SIGINT' to process[grip_estimator-2]
+[INFO] [emg_processor-1]: sending signal 'SIGINT' to process[emg_processor-1]
+[grip_estimator-2] Traceback (most recent call last):
+[grip_estimator-2]   File "/home/ums-08/Downloads/emg2026-main/install/shimmer_ros2/lib/shimmer_ros2/grip_estimator", line 33, in <module>
+[grip_estimator-2]     sys.exit(load_entry_point('shimmer-ros2', 'console_scripts', 'grip_estimator')())
+[grip_estimator-2]   File "/home/ums-08/Downloads/emg2026-main/build/shimmer_ros2/shimmer_ros2/nodes/grip_estimator.py", line 205, in main
+[grip_estimator-2]     node.destroy_node()
+[grip_estimator-2]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/node.py", line 1691, in destroy_node
+[grip_estimator-2]     self.destroy_service(self._services[0])
+[grip_estimator-2]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/node.py", line 1615, in destroy_service
+[grip_estimator-2]     service.destroy()
+[grip_estimator-2]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/service.py", line 93, in destroy
+[grip_estimator-2]     self.__service.destroy_when_not_in_use()
+[grip_estimator-2] KeyboardInterrupt
+[emg_processor-1] Traceback (most recent call last):
+[emg_processor-1]   File "/home/ums-08/Downloads/emg2026-main/build/shimmer_ros2/shimmer_ros2/nodes/emg_processor.py", line 277, in main
+[emg_processor-1]     rclpy.spin(node)
+[emg_processor-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py", line 229, in spin
+[emg_processor-1]     executor.spin_once()
+[emg_processor-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 812, in spin_once
+[emg_processor-1]     self._spin_once_impl(timeout_sec)
+[emg_processor-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 801, in _spin_once_impl
+[emg_processor-1]     handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+[emg_processor-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 784, in wait_for_ready_callbacks
+[emg_processor-1]     return next(self._cb_iter)
+[emg_processor-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 681, in _wait_for_ready_callbacks
+[emg_processor-1]     wait_set.wait(timeout_nsec)
+[emg_processor-1] KeyboardInterrupt
+[emg_processor-1] 
+[emg_processor-1] During handling of the above exception, another exception occurred:
+[emg_processor-1] 
+[emg_processor-1] Traceback (most recent call last):
+[emg_processor-1]   File "/home/ums-08/Downloads/emg2026-main/install/shimmer_ros2/lib/shimmer_ros2/emg_processor", line 33, in <module>
+[emg_processor-1]     sys.exit(load_entry_point('shimmer-ros2', 'console_scripts', 'emg_processor')())
+[emg_processor-1]   File "/home/ums-08/Downloads/emg2026-main/build/shimmer_ros2/shimmer_ros2/nodes/emg_processor.py", line 279, in main
+[emg_processor-1]     node.destroy_node()
+[emg_processor-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/node.py", line 1696, in destroy_node
+[emg_processor-1]     self.__node.destroy_when_not_in_use()
+[emg_processor-1] KeyboardInterrupt
+[ERROR] [grip_estimator-2]: process has died [pid 20141, exit code -2, cmd '/home/ums-08/Downloads/emg2026-main/install/shimmer_ros2/lib/shimmer_ros2/grip_estimator --ros-args --params-file /tmp/launch_params_7gt2cvpj'].
+[ERROR] [emg_processor-1]: process has died [pid 20139, exit code -2, cmd '/home/ums-08/Downloads/emg2026-main/install/shimmer_ros2/lib/shimmer_ros2/emg_processor --ros-args -r __ns:=/shimmer1 --params-file /tmp/launch_params_u4drcgal'].

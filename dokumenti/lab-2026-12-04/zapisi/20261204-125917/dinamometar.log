@@ -1,0 +1,107 @@
+[INFO] [launch]: All log files can be found below /home/ums-08/.ros/log/2026-12-04-12-59-30-872079-ums08-l6-20468
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [grip_force_publisher-1]: process started with pid [20471]
+[grip_force_publisher-1] [INFO] [1796385571.458659489] [grip_force_publisher]: Wait for bluetooth initialization...
+[grip_force_publisher-1] [INFO] [1796385575.015846832] [grip_force_publisher]: Device GDX-HD 151025S9 found!
+[grip_force_publisher-1] [INFO] [1796385575.016482367] [grip_force_publisher]: Attempting to open GDX-HD 151025S9
+[grip_force_publisher-1] [INFO] [1796385575.301195823] [grip_force_publisher]: Device GDX-HD 151025S9 open!
+[grip_force_publisher-1] [INFO] [1796385575.802139119] [grip_force_publisher]: Device Info - GDX-HD 151025S9:
+[grip_force_publisher-1] 	Description: Go Direct® Hand Dynamometer
+[grip_force_publisher-1] 	Battery percent: 80
+[grip_force_publisher-1] 	Charger state: Idle
+[grip_force_publisher-1] 	RSSI: -47
+[grip_force_publisher-1] 
+[grip_force_publisher-1] [INFO] [1796385575.845982620] [grip_force_publisher]: Sensor enabled!
+[grip_force_publisher-1] [INFO] [1796385575.846448153] [grip_force_publisher]: Sensor Info - GDX-HD 151025S9:
+[grip_force_publisher-1] 	Sensor description: Force
+[grip_force_publisher-1] 	Sensor units: N
+[grip_force_publisher-1] 
+[grip_force_publisher-1] [INFO] [1796385575.847056988] [grip_force_publisher]: Sampling rate: 200.0 Hz
+[grip_force_publisher-1] [INFO] [1796385575.847429874] [grip_force_publisher]: Period: 5 ms
+[grip_force_publisher-1] [INFO] [1796385575.847840396] [grip_force_publisher]: Starting data collection.
+[grip_force_publisher-1] [INFO] [1796385575.913881169] [grip_force_publisher]: Performing zeroing. Please wait 4.0 seconds ...
+[grip_force_publisher-1] [INFO] [1796385579.938342658] [grip_force_publisher]: Zeroing successful! Sensor offset: -2.32515
+[grip_force_publisher-1] [INFO] [1796385579.940641855] [grip_force_publisher]: Publishing grip data. Press Ctrl+C to stop ...
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [grip_force_publisher-1]: sending signal 'SIGINT' to process[grip_force_publisher-1]
+[grip_force_publisher-1] Cancelling publish timer …
+[grip_force_publisher-1] Destroying publisher …
+[grip_force_publisher-1] Stopping GoDirect hand dynamometer …
+[grip_force_publisher-1] Closing device GDX-HD 151025S9
+[grip_force_publisher-1] Traceback (most recent call last):
+[grip_force_publisher-1]   File "/home/ums-08/.local/lib/python3.10/site-packages/godirect/device_bleak.py", line 113, in _read
+[grip_force_publisher-1]     response = self._responses.get(block=False)
+[grip_force_publisher-1]   File "/usr/lib/python3.10/queue.py", line 168, in get
+[grip_force_publisher-1]     raise Empty
+[grip_force_publisher-1] _queue.Empty
+[grip_force_publisher-1] 
+[grip_force_publisher-1] During handling of the above exception, another exception occurred:
+[grip_force_publisher-1] 
+[grip_force_publisher-1] Traceback (most recent call last):
+[grip_force_publisher-1]   File "/home/ums-08/Downloads/emg2026-main/build/godirect_ros2/godirect_ros2/nodes/grip_force_publisher.py", line 122, in main
+[grip_force_publisher-1]     rclpy.spin(node)
+[grip_force_publisher-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py", line 229, in spin
+[grip_force_publisher-1]     executor.spin_once()
+[grip_force_publisher-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 812, in spin_once
+[grip_force_publisher-1]     self._spin_once_impl(timeout_sec)
+[grip_force_publisher-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 807, in _spin_once_impl
+[grip_force_publisher-1]     handler()
+[grip_force_publisher-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/task.py", line 293, in __call__
+[grip_force_publisher-1]     self._execute_coroutine_step(self._handler)
+[grip_force_publisher-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/task.py", line 309, in _execute_coroutine_step
+[grip_force_publisher-1]     result = coro.send(None)
+[grip_force_publisher-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 488, in handler
+[grip_force_publisher-1]     await call_coroutine(entity, arg)
+[grip_force_publisher-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 396, in _execute_timer
+[grip_force_publisher-1]     await await_or_execute(tmr.callback)
+[grip_force_publisher-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 110, in await_or_execute
+[grip_force_publisher-1]     return callback(*args)
+[grip_force_publisher-1]   File "/home/ums-08/Downloads/emg2026-main/build/godirect_ros2/godirect_ros2/nodes/grip_force_publisher.py", line 78, in read_sensor_batch
+[grip_force_publisher-1]     self.gdx_hd.read_publish_batch(
+[grip_force_publisher-1]   File "/home/ums-08/Downloads/emg2026-main/build/godirect_ros2/godirect_ros2/godirect_api/gdx_class.py", line 274, in read_publish_batch
+[grip_force_publisher-1]     if self.device_hn.read():
+[grip_force_publisher-1]   File "/home/ums-08/.local/lib/python3.10/site-packages/godirect/device.py", line 181, in read
+[grip_force_publisher-1]     return self._GDX_read_measurement(timeout)
+[grip_force_publisher-1]   File "/home/ums-08/.local/lib/python3.10/site-packages/godirect/device.py", line 387, in _GDX_read_measurement
+[grip_force_publisher-1]     response = self._GDX_read_blocking(timeout)
+[grip_force_publisher-1]   File "/home/ums-08/.local/lib/python3.10/site-packages/godirect/device.py", line 336, in _GDX_read_blocking
+[grip_force_publisher-1]     response = self._read(timeout)
+[grip_force_publisher-1]   File "/home/ums-08/.local/lib/python3.10/site-packages/godirect/device_bleak.py", line 116, in _read
+[grip_force_publisher-1]     self._loop.run_until_complete(self._wait())
+[grip_force_publisher-1]   File "/usr/lib/python3.10/asyncio/base_events.py", line 636, in run_until_complete
+[grip_force_publisher-1]     self.run_forever()
+[grip_force_publisher-1]   File "/usr/lib/python3.10/asyncio/base_events.py", line 603, in run_forever
+[grip_force_publisher-1]     self._run_once()
+[grip_force_publisher-1]   File "/usr/lib/python3.10/asyncio/base_events.py", line 1871, in _run_once
+[grip_force_publisher-1]     event_list = self._selector.select(timeout)
+[grip_force_publisher-1]   File "/usr/lib/python3.10/selectors.py", line 469, in select
+[grip_force_publisher-1]     fd_event_list = self._selector.poll(timeout, max_ev)
+[grip_force_publisher-1] KeyboardInterrupt
+[grip_force_publisher-1] 
+[grip_force_publisher-1] During handling of the above exception, another exception occurred:
+[grip_force_publisher-1] 
+[grip_force_publisher-1] Traceback (most recent call last):
+[grip_force_publisher-1]   File "/home/ums-08/Downloads/emg2026-main/install/godirect_ros2/lib/godirect_ros2/grip_force_publisher", line 33, in <module>
+[grip_force_publisher-1]     sys.exit(load_entry_point('godirect-ros2', 'console_scripts', 'grip_force_publisher')())
+[grip_force_publisher-1]   File "/home/ums-08/Downloads/emg2026-main/build/godirect_ros2/godirect_ros2/nodes/grip_force_publisher.py", line 124, in main
+[grip_force_publisher-1]     node.destroy_node()
+[grip_force_publisher-1]   File "/home/ums-08/Downloads/emg2026-main/build/godirect_ros2/godirect_ros2/nodes/grip_force_publisher.py", line 110, in destroy_node
+[grip_force_publisher-1]     self.gdx_hd.__exit__(None, None, None)
+[grip_force_publisher-1]   File "/home/ums-08/Downloads/emg2026-main/build/godirect_ros2/godirect_ros2/godirect_api/gdx_class.py", line 59, in __exit__
+[grip_force_publisher-1]     self.close()
+[grip_force_publisher-1]   File "/home/ums-08/Downloads/emg2026-main/build/godirect_ros2/godirect_ros2/godirect_api/gdx_class.py", line 73, in close
+[grip_force_publisher-1]     self.device_hn.close()
+[grip_force_publisher-1]   File "/home/ums-08/.local/lib/python3.10/site-packages/godirect/device.py", line 196, in close
+[grip_force_publisher-1]     self._GDX_disconnect()
+[grip_force_publisher-1]   File "/home/ums-08/.local/lib/python3.10/site-packages/godirect/device.py", line 704, in _GDX_disconnect
+[grip_force_publisher-1]     return self._GDX_write_and_check_response(command)
+[grip_force_publisher-1]   File "/home/ums-08/.local/lib/python3.10/site-packages/godirect/device.py", line 360, in _GDX_write_and_check_response
+[grip_force_publisher-1]     if not self._GDX_write(buff):
+[grip_force_publisher-1]   File "/home/ums-08/.local/lib/python3.10/site-packages/godirect/device.py", line 333, in _GDX_write
+[grip_force_publisher-1]     return self._write(buff)
+[grip_force_publisher-1]   File "/home/ums-08/.local/lib/python3.10/site-packages/godirect/device_bleak.py", line 96, in _write
+[grip_force_publisher-1]     self._logger.debug("lengthRemaining %i offset %i", lengthRemaining, offset)
+[grip_force_publisher-1]   File "/usr/lib/python3.10/logging/__init__.py", line 1455, in debug
+[grip_force_publisher-1]     def debug(self, msg, *args, **kwargs):
+[grip_force_publisher-1] KeyboardInterrupt
+[ERROR] [grip_force_publisher-1]: process has died [pid 20471, exit code -2, cmd '/home/ums-08/Downloads/emg2026-main/install/godirect_ros2/lib/godirect_ros2/grip_force_publisher --ros-args -r __node:=grip_force_publisher --params-file /home/ums-08/Downloads/emg2026-main/install/godirect_ros2/share/godirect_ros2/config/hand_dynamometer_config.yaml'].

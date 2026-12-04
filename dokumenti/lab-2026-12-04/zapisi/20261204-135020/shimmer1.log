@@ -1,0 +1,28 @@
+[INFO] [1796388623.224194789] [shimmer1.emg_publisher]: Port /dev/rfcomm0 opened: True
+[INFO] [1796388624.629086918] [shimmer1.emg_publisher]: Stopping data stream!
+[INFO] [1796388624.661135220] [shimmer1.emg_publisher]: Device name: Shimmer_4C91
+[INFO] [1796388624.690075571] [shimmer1.emg_publisher]: Device: SR47-4
+[INFO] [1796388624.711041045] [shimmer1.emg_publisher]: Charge status: MEDIUM
+[INFO] [1796388624.743146395] [shimmer1.emg_publisher]: Buffer size: 1
+[INFO] [1796388624.744076505] [shimmer1.emg_publisher]: Synching Shimmer time with system time!
+[INFO] [1796388624.770274682] [shimmer1.emg_publisher]: Shimmer3 time: 2026-12-04 13:50:24.745850,	 timestamp: 1796388624.7458496,	
+[INFO] [1796388624.771240791] [shimmer1.emg_publisher]: System time:   2026-12-04 13:50:24.744134,	 timestamp: 1796388624.744134	
+[INFO] [1796388625.363196130] [shimmer1.emg_publisher]: Shimmer3 time: 2026-12-04 13:50:25.331024,	 timestamp: 1796388625.3310242,	
+[INFO] [1796388625.364204455] [shimmer1.emg_publisher]: System time:   2026-12-04 13:50:25.332348,	 timestamp: 1796388625.332348	
+[INFO] [1796388625.976375154] [shimmer1.emg_publisher]: Shimmer3 time: 2026-12-04 13:50:25.917877,	 timestamp: 1796388625.9178772,	
+[INFO] [1796388625.977365000] [shimmer1.emg_publisher]: System time:   2026-12-04 13:50:25.922533,	 timestamp: 1796388625.922533	
+[INFO] [1796388626.632190184] [shimmer1.emg_publisher]: Shimmer sampling rate: 512.0000 Hz
+[INFO] [1796388626.633203718] [shimmer1.emg_publisher]: EMG chip data rate: 1000 Hz
+[INFO] [1796388626.634061992] [shimmer1.emg_publisher]: EMG gain: 12
+[INFO] [1796388626.710177637] [shimmer1.emg_publisher]: 24 bit EMG sensor activated!
+[INFO] [1796388626.787338981] [shimmer1.emg_publisher]: Chip 2 powered down for EMG measurement!
+[INFO] [1796388626.807458831] [shimmer1.emg_publisher]: Zeroing constant: 2.404054e-05
+[INFO] [1796388626.888164623] [shimmer1.emg_publisher]: Chip 1 EMG register settings written!
+[INFO] [1796388626.919100025] [shimmer1.emg_publisher]: Performing signal zeroing ... please wait 4 s!
+[INFO] [1796388626.950096030] [shimmer1.emg_publisher]: Starting data stream!
+[INFO] [1796388632.781695110] [shimmer1.emg_publisher]: Stopping data stream!
+[INFO] [1796388632.788882040] [shimmer1.emg_publisher]: Zeroing done!
+[INFO] [1796388632.789853004] [shimmer1.emg_publisher]: ADC offset for Channel 1: -0.041099
+[INFO] [1796388632.877994405] [shimmer1.emg_publisher]: Chip 1 EMG register settings written!
+[INFO] [1796388632.966168238] [shimmer1.emg_publisher]: Starting data stream!
+[INFO] [1796388632.967994599] [shimmer1.emg_publisher]: Publishing EMG data. Press Ctrl+C to stop ...

@@ -11,7 +11,9 @@ from rclpy.node import Node
 
 from emg_grip_interfaces.msg import Emg, GripForce
 from emg_grip_interfaces.srv import LoadGripModel
-from shimmer_ros2.grip_data import NS, delayed_emg, feature_names, predict
+from shimmer_ros2.grip_data import (
+    LIFT_KNOTS, NS, STATIC_KOOPMAN_KIND, delayed_emg, feature_names, model_lift, predict,
+)
 from shimmer_ros2.grip_forecast import PERIOD_NS, forecast
 
 
@@ -52,7 +54,8 @@ class GripEstimator(Node):
         try:
             path = Path(request.model_path).expanduser()
             data = json.loads(path.read_text(encoding='utf-8'))
-            if (data['version'], data['kind'], data['output']) != (2, 'ridge', 'grip_force_n'):
+            if (data['version'] != 2 or data['kind'] not in ('ridge', STATIC_KOOPMAN_KIND)
+                    or data['output'] != 'grip_force_n'):
                 raise ValueError('Nepodržan format modela. Ponovno trenirajte model iz snimki.')
             if data['features'] != feature_names(self.topics):
                 raise ValueError('Model očekuje drugi redoslijed ili skup EMG kanala.')
@@ -76,6 +79,9 @@ class GripEstimator(Node):
                                          for key in ('mean', 'scale', 'coefficients')]
             intercept = float(data['intercept'])
             size = len(delays) * len(self.topics)
+            lift = model_lift(data, size)
+            if lift is not None:
+                size *= 1 + len(LIFT_KNOTS)
             if (any(array.shape != (size,) or not np.isfinite(array).all()
                     for array in (mean, scale, coefficients))
                     or np.any(scale <= 0) or not np.isfinite(intercept)):
@@ -89,10 +95,15 @@ class GripEstimator(Node):
                         or force_range[0] >= force_range[1]):
                     raise ValueError('Nevaljan raspon sile modela.')
                 force_range = tuple(map(float, force_range))
+            estimate_bounds = None
+            if data.get('limit_estimate_to_force_range', False):
+                if force_range is None:
+                    raise ValueError('Nedostaje raspon za ograničavanje procjene.')
+                estimate_bounds = force_range
         except (OSError, ValueError, TypeError, KeyError, OverflowError) as error:
             response.message = str(error)
             return response
-        self.model = (frames, delays, mean, scale, intercept, coefficients)
+        self.model = (frames, delays, mean, scale, intercept, coefficients, estimate_bounds, lift)
         self.force_range = force_range
         for buffer in self.buffers.values():
             buffer.clear()

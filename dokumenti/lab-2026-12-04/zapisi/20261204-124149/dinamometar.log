@@ -1,0 +1,7 @@
+[INFO] [launch]: All log files can be found below /home/ums-08/.ros/log/2026-12-04-12-42-06-877680-ums08-l6-18052
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [grip_force_publisher-1]: process started with pid [18055]
+[grip_force_publisher-1] [INFO] [1796384527.133191858] [grip_force_publisher]: Wait for bluetooth initialization...
+[grip_force_publisher-1] [ERROR] [1796384530.712202929] [grip_force_publisher]: Cannot connect to device! Exception: No Go Direct Devices Found on Bluetooth
+[grip_force_publisher-1] Exit with error!
+[ERROR] [grip_force_publisher-1]: process has died [pid 18055, exit code 1, cmd '/home/ums-08/Downloads/emg2026-main/install/godirect_ros2/lib/godirect_ros2/grip_force_publisher --ros-args -r __node:=grip_force_publisher --params-file /home/ums-08/Downloads/emg2026-main/install/godirect_ros2/share/godirect_ros2/config/hand_dynamometer_config.yaml'].

@@ -1,0 +1,9 @@
+[INFO] [launch]: All log files can be found below /home/ums-08/.ros/log/2026-12-04-13-25-29-597018-ums08-l6-22546
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [grip_force_publisher-1]: process started with pid [22550]
+[grip_force_publisher-1] [INFO] [1796387129.817972615] [grip_force_publisher]: Wait for bluetooth initialization...
+[grip_force_publisher-1] [INFO] [1796387133.362139535] [grip_force_publisher]: Device GDX-HD 151025S9 found!
+[grip_force_publisher-1] [INFO] [1796387133.362357319] [grip_force_publisher]: Attempting to open GDX-HD 151025S9
+[grip_force_publisher-1] [ERROR] [1796387138.958147780] [grip_force_publisher]: Cannot connect to device! Exception: Cannot open device GDX-HD 151025S9
+[grip_force_publisher-1] Exit with error!
+[ERROR] [grip_force_publisher-1]: process has died [pid 22550, exit code 1, cmd '/home/ums-08/Downloads/emg2026-main/install/godirect_ros2/lib/godirect_ros2/grip_force_publisher --ros-args -r __node:=grip_force_publisher --params-file /home/ums-08/Downloads/emg2026-main/install/godirect_ros2/share/godirect_ros2/config/hand_dynamometer_config.yaml'].

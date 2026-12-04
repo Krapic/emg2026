@@ -13,14 +13,16 @@ from rclpy.node import Node  # type: ignore
 from rclpy.publisher import Publisher  # type: ignore
 from rclpy.qos import QoSProfile  # type: ignore
 
+from shimmer_ros2.fast_emg import HOP_MS, WINDOW_MS, CausalEmgRms
 from shimmer_ros2.grip_data import NS
 
 
 class EMGProcessor(Node):
     def __init__(self) -> None:
-        """Read raw EMG from emg_stream topic, process it and republish to two topics:
+        """Read raw EMG from emg_stream and publish three derived streams:
         1) emg_fft topic with FFT and iFFT data
         2) emg_processed topic with processed EMG (rectified and smoothed)
+        3) emg_fast_rms topic with causal RMS of channel 1
         """
         super().__init__('emg_processor')
         self.param_defaults: dict[str, float | int | bool | list] = {
@@ -42,6 +44,8 @@ class EMGProcessor(Node):
             'smooth': True,  # smooth signal after rectification
             'ema_decay': 2.5e-4,  # EMA decay factor for smoothing
             'queue_size': 10,  # queue size for FFT and smoothing
+            'fast_rms_window_ms': WINDOW_MS,
+            'fast_rms_hop_ms': HOP_MS,
         }
         # TODO: get sampling__rate from shimmer publisher topic
         # Declare all parameters into a single dict
@@ -81,6 +85,8 @@ class EMGProcessor(Node):
             ]
         # Assign filter parameters to variables
         self.sampling_rate: float = self.params['sampling_rate']  # type: ignore
+        self.fast_rms = CausalEmgRms(self.sampling_rate, self.params['fast_rms_window_ms'],
+                                     self.params['fast_rms_hop_ms'])
         self.hpf_cutoff: float = self.params['hpf_cutoff']  # type: ignore
         self.lpf_cutoff: float = self.params['lpf_cutoff']  # type: ignore
         self.ema_decay: float = self.params['ema_decay']  # type: ignore
@@ -121,6 +127,9 @@ class EMGProcessor(Node):
             topic='emg_processed',
             qos_profile=QoSProfile(depth=self.params['queue_size']),
         )
+        self.publisher_fast_rms: Publisher = self.create_publisher(
+            msg_type=Emg, topic='emg_fast_rms', qos_profile=QoSProfile(depth=10),
+        )
 
         # Create subscriber to raw EMG topic
         self.subscription = self.create_subscription(
@@ -139,6 +148,14 @@ class EMGProcessor(Node):
         """
         stamp = emg_msg.header.stamp
         stamp_ns = stamp.sec * NS + stamp.nanosec
+        if self.frame_id != emg_msg.header.frame_id:
+            self.fast_rms.reset()
+        rms = self.fast_rms.push(stamp_ns, emg_msg.emg_ch1)
+        if rms is not None:
+            fast = Emg()
+            fast.header = emg_msg.header
+            fast.emg_ch1 = rms
+            self.publisher_fast_rms.publish(fast)
         if self.last_stamp_ns is not None and (
             self.frame_id != emg_msg.header.frame_id
             or not 0 < stamp_ns - self.last_stamp_ns <= 20_000_000

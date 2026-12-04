@@ -1,0 +1,35 @@
+[INFO] [1796384574.563625116] [shimmer1.emg_publisher]: Port /dev/rfcomm0 opened: True
+[INFO] [1796384577.270107624] [shimmer1.emg_publisher]: Stopping data stream!
+[INFO] [1796384577.302107802] [shimmer1.emg_publisher]: Device name: Shimmer_4C91
+[INFO] [1796384577.330829361] [shimmer1.emg_publisher]: Device: SR47-4
+[INFO] [1796384577.360513485] [shimmer1.emg_publisher]: Charge status: MEDIUM
+[INFO] [1796384577.393717603] [shimmer1.emg_publisher]: Buffer size: 1
+[INFO] [1796384577.394517373] [shimmer1.emg_publisher]: Synching Shimmer time with system time!
+[INFO] [1796384577.426481025] [shimmer1.emg_publisher]: Shimmer3 time: 2026-12-04 12:42:57.397247,	 timestamp: 1796384577.3972473,	
+[INFO] [1796384577.427511335] [shimmer1.emg_publisher]: System time:   2026-12-04 12:42:57.394567,	 timestamp: 1796384577.394567	
+[INFO] [1796384578.012054992] [shimmer1.emg_publisher]: Shimmer3 time: 2026-12-04 12:42:57.979797,	 timestamp: 1796384577.9797974,	
+[INFO] [1796384578.012971628] [shimmer1.emg_publisher]: System time:   2026-12-04 12:42:57.980278,	 timestamp: 1796384577.980278	
+[INFO] [1796384578.596943160] [shimmer1.emg_publisher]: Shimmer3 time: 2026-12-04 12:42:58.562775,	 timestamp: 1796384578.5627747,	
+[INFO] [1796384578.597810593] [shimmer1.emg_publisher]: System time:   2026-12-04 12:42:58.563186,	 timestamp: 1796384578.563186	
+[INFO] [1796384579.253726247] [shimmer1.emg_publisher]: Shimmer sampling rate: 512.0000 Hz
+[INFO] [1796384579.255293380] [shimmer1.emg_publisher]: EMG chip data rate: 1000 Hz
+[INFO] [1796384579.256628688] [shimmer1.emg_publisher]: EMG gain: 12
+[INFO] [1796384579.331047247] [shimmer1.emg_publisher]: 24 bit EMG sensor activated!
+[INFO] [1796384579.408221018] [shimmer1.emg_publisher]: Chip 2 powered down for EMG measurement!
+[INFO] [1796384579.439146784] [shimmer1.emg_publisher]: Zeroing constant: 2.404054e-05
+[INFO] [1796384579.520761465] [shimmer1.emg_publisher]: Chip 1 EMG register settings written!
+[INFO] [1796384579.551316867] [shimmer1.emg_publisher]: Performing signal zeroing ... please wait 4 s!
+[INFO] [1796384579.582999873] [shimmer1.emg_publisher]: Starting data stream!
+[INFO] [1796384585.414315736] [shimmer1.emg_publisher]: Stopping data stream!
+[INFO] [1796384585.425455182] [shimmer1.emg_publisher]: Zeroing done!
+[INFO] [1796384585.427078742] [shimmer1.emg_publisher]: ADC offset for Channel 1: -0.041214
+[INFO] [1796384585.514202096] [shimmer1.emg_publisher]: Chip 1 EMG register settings written!
+[INFO] [1796384585.563060217] [shimmer1.emg_publisher]: Starting data stream!
+[INFO] [1796384585.564418159] [shimmer1.emg_publisher]: Publishing EMG data. Press Ctrl+C to stop ...
+[INFO] [1796385310.247372994] [shimmer1.emg_publisher]: Stopping data stream!
+Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:389
+Cancelling publish timer …
+Destroying publisher …
+Stopping Shimmer EMG stream …
+Closing Shimmer port …
+Port /dev/rfcomm0 opened: False

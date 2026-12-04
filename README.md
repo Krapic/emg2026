@@ -7,7 +7,7 @@ ROS 2 Humble projekt koji iz signala senzora Shimmer3 EMG procjenjuje silu stisk
 ## Kako radi
 
 1. `shimmer_ros2` čita EMG s jednog ili više Shimmera, a `godirect_ros2` silu s dinamometra.
-2. `emg_processor` filtrira EMG u frekvencijskoj domeni, ispravlja ga i gladi.
+2. `emg_processor` filtrira EMG u frekvencijskoj domeni, ispravlja ga i gladi. Zasebno objavljuje kauzalni RMS u `emg_fast_rms` za pokuse s kraćim kašnjenjem.
 3. `./pokreni.sh record` snima obrađeni EMG i izmjerenu silu dok ispitanik prati zadane razine stiska.
 4. `./pokreni.sh train` uči linearni model s vremenskim odgodama EMG-a do 500 ms.
 5. Uz učitan model sustav objavljuje procijenjenu silu na `/grip_force_estimated` pri 200 Hz.
@@ -17,7 +17,7 @@ Jedna naredba, `./pokreni.sh`, uparuje uređaje, pokreće čvorove i otvara Plot
 
 ## Stanje
 
-Snimanje, treniranje i procjena su implementirani i prolaze test na sintetičkim tokovima, koji se na GitHubu ponavlja nakon svakog slanja. Još nije pokazano da model radi na pravom stisku: u priloženim snimkama `P01_ucenje` i `P01_validacija` ispitanik gotovo ne stišće, pa objavljena pogreška (RMSE 4,17 N) opisuje mirovanje. Predikcija je implementirana, ali na postojećim snimkama nije pokazala jasnu korist u odnosu na zadržavanje zadnje procjene. Što je provjereno i što preostaje stoji u [PLAN_RADA.md](PLAN_RADA.md).
+Snimanje, treniranje i procjena prolaze integracijski test na sintetičkim tokovima. Na laboratorijskim snimkama od 4. prosinca 2026. statički model ima RMSE 15,04 N na odvojenoj snimci istog termina; raniji par snimki tog dana bio je zašumljen. Hankel-DMD na istoj snimci pri 500 ms ima 33,19 N RMSE, a zadržavanje zadnje procjene 27,42 N. Povijest pokusa, modeli i postupak ponavljanja nalaze se u [laboratorijskom dnevniku](dokumenti/lab-2026-12-04/README.md).
 
 ## Brzi početak
 
@@ -42,6 +42,7 @@ python3 scripts/analiza.py predict            # prognoza procjene prema zadržav
 
 ## Upute
 
+- [RAD_OD_DOMA.md](RAD_OD_DOMA.md) — reprodukcija rezultata iz ZIP-a i plan sljedećih pokusa.
 - [KRENI_OVDJE.md](KRENI_OVDJE.md) — instalacija, što se može bez senzora i redoslijed rada s opremom.
 - [PROVJERA_U_LABORATORIJU.md](PROVJERA_U_LABORATORIJU.md) — kontrolni popis za termin s opremom.
 - [POKRETANJE.md](POKRETANJE.md) — pokretanje, Bluetooth i dijagnostika.
@@ -58,7 +59,7 @@ python3 scripts/analiza.py predict            # prognoza procjene prema zadržav
 | `src/shimmer_ros2` | Čitanje i obrada EMG-a, snimanje, treniranje, procjena i prognoza sile. |
 | `src/godirect_ros2` | Čitanje sile s dinamometra i rasporedi za PlotJuggler. |
 | `src/emg_grip_interfaces` | Definicije poruka i servisa. |
-| `grip_data/` | Tri laboratorijske snimke jednog ispitanika i referentni model. |
+| `grip_data/` | Referentne snimke i modeli te lokalne snimke i kalibracije od 4. prosinca 2026. |
 | `tests/` | Testovi pokretača i izvještaja te sintetički integracijski test. |
 | `diagnostics/`, `dokumenti/` | Ranija dijagnostika Shimmera 9D23 i Word vodič od 30. listopada 2026. |
 

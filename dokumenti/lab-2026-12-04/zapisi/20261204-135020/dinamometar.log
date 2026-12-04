@@ -1,0 +1,24 @@
+[INFO] [launch]: All log files can be found below /home/ums-08/.ros/log/2026-12-04-13-50-34-724002-ums08-l6-24936
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [grip_force_publisher-1]: process started with pid [24939]
+[grip_force_publisher-1] [INFO] [1796388634.942566143] [grip_force_publisher]: Wait for bluetooth initialization...
+[grip_force_publisher-1] [INFO] [1796388638.501391036] [grip_force_publisher]: Device GDX-HD 151025S9 found!
+[grip_force_publisher-1] [INFO] [1796388638.502259641] [grip_force_publisher]: Attempting to open GDX-HD 151025S9
+[grip_force_publisher-1] [INFO] [1796388640.064157909] [grip_force_publisher]: Device GDX-HD 151025S9 open!
+[grip_force_publisher-1] [INFO] [1796388640.565736001] [grip_force_publisher]: Device Info - GDX-HD 151025S9:
+[grip_force_publisher-1] 	Description: Go Direct® Hand Dynamometer
+[grip_force_publisher-1] 	Battery percent: 75
+[grip_force_publisher-1] 	Charger state: Idle
+[grip_force_publisher-1] 	RSSI: -55
+[grip_force_publisher-1] 
+[grip_force_publisher-1] [INFO] [1796388640.600575699] [grip_force_publisher]: Sensor enabled!
+[grip_force_publisher-1] [INFO] [1796388640.601564966] [grip_force_publisher]: Sensor Info - GDX-HD 151025S9:
+[grip_force_publisher-1] 	Sensor description: Force
+[grip_force_publisher-1] 	Sensor units: N
+[grip_force_publisher-1] 
+[grip_force_publisher-1] [INFO] [1796388640.602432132] [grip_force_publisher]: Sampling rate: 200.0 Hz
+[grip_force_publisher-1] [INFO] [1796388640.603813414] [grip_force_publisher]: Period: 5 ms
+[grip_force_publisher-1] [INFO] [1796388640.604771663] [grip_force_publisher]: Starting data collection.
+[grip_force_publisher-1] [INFO] [1796388640.672141476] [grip_force_publisher]: Performing zeroing. Please wait 4.0 seconds ...
+[grip_force_publisher-1] [INFO] [1796388644.699769614] [grip_force_publisher]: Zeroing successful! Sensor offset: -2.40599
+[grip_force_publisher-1] [INFO] [1796388644.701141379] [grip_force_publisher]: Publishing grip data. Press Ctrl+C to stop ...

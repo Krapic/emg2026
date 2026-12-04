@@ -51,7 +51,7 @@ def hankel_dmd(series, steps, delays=DELAYS, modes=MODES):
     shapes = left @ vectors
     # A growing mode fits a rise inside the window but runs away beyond it.
     radius = np.abs(eigenvalues)
-    eigenvalues = np.where(radius > 1, eigenvalues / radius, eigenvalues)
+    eigenvalues /= np.maximum(radius, 1)
     # One amplitude per mode, fitted to every snapshot of the window.
     powers = eigenvalues[None, :] ** np.arange(count)[:, None]
     design = (powers[:, None, :] * shapes[None, :, :]).reshape(count * delays, rank)
@@ -91,24 +91,27 @@ def forecast(stamps, values, horizons_ns, bounds=None):
     return result if bounds is None else np.clip(result, *bounds)
 
 
-def compare(times, signal, truth, horizons_ms=HORIZONS_MS, issue_ns=50_000_000):
+def compare(times, signal, truth, horizons_ms=HORIZONS_MS, issue_ns=50_000_000,
+            *, bounds=None, emg=None):
     """Score forecasts of `signal` against `truth` and against holding the last value.
 
     A forecast is issued every `issue_ns` from the samples up to that moment.
-    Forecasts are not limited to a force range here, so the comparison shows
-    the extrapolation alone. Returns one row per horizon with the number of
-    forecasts and both errors.
+    Optional EMG channels are compared with the forecast after centring each
+    series and scaling it to unit standard deviation at the scored targets.
     """
     times = np.asarray(times, dtype=np.int64)
     horizons_ns = np.asarray(horizons_ms, dtype=np.int64) * 1_000_000
     errors = [([], []) for _ in horizons_ms]
+    paired = [([], []) for _ in horizons_ms]
+    if emg is not None:
+        emg = np.asarray(emg, dtype=float)
     next_issue = times[0]
     for end in range(1, len(times)):
         if times[end] < next_issue:
             continue
         next_issue = times[end] + issue_ns
         first = np.searchsorted(times, times[end] - 2 * NS)
-        values = forecast(times[first:end + 1], signal[first:end + 1], horizons_ns)
+        values = forecast(times[first:end + 1], signal[first:end + 1], horizons_ns, bounds)
         if values is None:
             continue
         targets = times[end] + horizons_ns
@@ -121,11 +124,27 @@ def compare(times, signal, truth, horizons_ms=HORIZONS_MS, issue_ns=50_000_000):
             actual = truth[right - 1] + weight * (truth[right] - truth[right - 1])
             errors[index][0].append(values[index] - actual)
             errors[index][1].append(signal[end] - actual)
+            if emg is not None:
+                paired[index][0].append(values[index])
+                paired[index][1].append(emg[right - 1] + weight * (emg[right] - emg[right - 1]))
     rows = []
-    for horizon, (forecast_error, hold_error) in zip(horizons_ms, errors):
+    for horizon, (forecast_error, hold_error), (predicted, observed_emg) in zip(
+            horizons_ms, errors, paired):
         row = {'horizon_ms': int(horizon), 'forecasts': len(forecast_error)}
         if forecast_error:
             row['forecast_rmse_n'] = float(np.sqrt(np.mean(np.square(forecast_error))))
             row['hold_rmse_n'] = float(np.sqrt(np.mean(np.square(hold_error))))
+            if emg is not None:
+                predicted = np.asarray(predicted)
+                spread = float(predicted.std())
+                row['forecast_emg_shape_rmse'] = []
+                for channel in np.asarray(observed_emg).T:
+                    channel_spread = float(channel.std())
+                    shape_rmse = None
+                    if spread > 1e-12 and channel_spread > 1e-12:
+                        difference = ((predicted - predicted.mean()) / spread
+                                      - (channel - channel.mean()) / channel_spread)
+                        shape_rmse = float(np.sqrt(np.mean(np.square(difference))))
+                    row['forecast_emg_shape_rmse'].append(shape_rmse)
         rows.append(row)
     return rows

@@ -173,3 +173,16 @@ def test_forecast_of_a_steady_wave_beats_holding_the_estimate(tmp_path):
     for rows in (report['against_estimate'], report['against_force']):
         assert [row['horizon_ms'] for row in rows] == [250, 500]
         assert all(row['forecast_rmse_n'] < 0.1 * row['hold_rmse_n'] for row in rows)
+
+
+def test_static_fit_uses_only_training_rows_for_mapping(tmp_path):
+    training = save_recording(tmp_path, 'train', follows_cues)
+    validation = save_recording(tmp_path, 'test', follows_cues)
+    path = grip_report.fit_static_model(tmp_path, training, validation)
+    model = grip_report.read_json(path)
+    assert model['kind'] == 'static_koopman'
+    assert model['training_ids'] == [training]
+    assert model['validation_ids'] == [validation]
+    assert model['validation_metrics']['rmse_n'] < 1.0
+    with pytest.raises(ValueError, match='drugu snimku'):
+        grip_report.fit_static_model(tmp_path, training, training)
