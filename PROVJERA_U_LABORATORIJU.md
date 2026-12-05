@@ -87,7 +87,30 @@ Prag za „dovoljno dobro” još nije dogovoren s nastavnicima. Zapisani brojev
 - [ ] Tok uživo je spremljen naredbom `ros2 bag record` iz [KRENI_OVDJE.md](KRENI_OVDJE.md#što-prvo-napraviti-kad-imaš-opremu). Bez te snimke točnost i kašnjenje procjene uživo ne mogu se izračunati naknadno.
 - [ ] Po želji: demonstracija samo sa Shimmerom i modelom prema [uputama za procjenu bez dinamometra](POKRETANJE.md#procjena-bez-dinamometra), s putanjom novog modela.
 
-## 6. Prije odlaska
+## 6. Snimanje za dokumentaciju
+
+Video i fotografije snimaj tek kad 5. korak prođe, uz model koji je već aktivan. Prije toga napravi jedan probni prolaz bez kamere i provjeri da je obrađeni EMG u mirovanju nizak: uz šum procjena ne prati stisak i to se na snimci vidi.
+
+Ispitanik mora pristati na snimanje. Lice ostaje izvan kadra.
+
+**Video, 2 do 4 minute.** Mobitel stoji na stalku, vodoravno, tako da su u istom kadru ruka s dinamometrom i monitor s PlotJugglerom. Tako se vidi da krivulja prati stisak, bez naknadnog usklađivanja dviju snimki. Za oštru sliku krivulja istodobno snimaj ekran: u Ubuntuu 22.04 tipka `Print Screen` otvara alat u kojem se bira snimanje videa, a datoteka završi u `~/Videos/Screencasts`.
+
+- [ ] Postav: elektrode na podlaktici, Shimmer, dinamometar u ruci.
+- [ ] Pokretanje: `./pokreni.sh --shimmers 1` do poruke **SPREMNO**.
+- [ ] Učenje: za kameru ponovi jedan vođeni pokus pod novom oznakom i pokaži ispis treniranja. U montaži se može ubrzati.
+- [ ] Mirovanje 5 s: procijenjena sila stoji oko nule.
+- [ ] Tri spora stiska različite jačine, svaki zadržan 3 do 4 s: procjena prati razinu.
+- [ ] Nekoliko brzih stisaka: vidi se koliko procjena zaostaje za izmjerenom silom.
+- [ ] Kratko zelena krivulja prognoze. Ne tvrdi da je točnija od zadržavanja zadnje procjene dok to ne pokaže `analiza.py predict`.
+- [ ] Tijekom kadrova s procjenom uživo radi `ros2 bag record` iz 5. koraka, pod novim imenom izlaza. Iz te snimke dolaze brojke uz video.
+
+**Fotografije.**
+
+- [ ] Obje mjerne elektrode i referentna, s ravnalom u kadru.
+- [ ] Hvat dinamometra i položaj ruke tijekom pokusa.
+- [ ] Cijelo radno mjesto.
+
+## 7. Prije odlaska
 
 - [ ] Zapisani su ispitanik (oznaka), ruka, položaj elektroda i položaj ruke tijekom pokusa.
 - [ ] Snimke i model su poslani na GitHub.
@@ -99,3 +122,4 @@ Prag za „dovoljno dobro” još nije dogovoren s nastavnicima. Zapisani brojev
   ```
 
 - [ ] Mapa `grip_eval/` s bag snimkom kopirana je ručno. Git je namjerno preskače, kao i zapisnike u `.lab-run/`, koje treba ponijeti ako nešto nije radilo.
+- [ ] Video s mobitela i snimka ekrana iz `~/Videos/Screencasts` kopirani su ručno. Ne idu u Git jer su preveliki. Fotografije idu u `dokumenti/lab-DATUM/`.
