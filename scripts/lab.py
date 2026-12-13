@@ -639,6 +639,10 @@ def service_command(args):
                     rclpy.spin_once(node, timeout_sec=0.1)
             request = RecordGrip.Request(session=args.values[0], duration_sec=args.duration,
                                          guided=not args.free, mvc_n=args.mvc or 0.0)
+            try:
+                input('Pritisnite Enter za početak snimanja ili Ctrl+C za odustajanje. ')
+            except EOFError as error:
+                raise RuntimeError('Snimanje nije pokrenuto jer potvrda nije primljena.') from error
             say(f'Pokrećem snimanje ({args.duration:g} s).')
             response = call_service(rclpy, node, RecordGrip, '/record_grip', request, args.duration + 20)
             say(f'ID snimke: {response.recording_id}')

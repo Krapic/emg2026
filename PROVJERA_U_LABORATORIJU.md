@@ -57,9 +57,9 @@ Nakon svake snimke provjeri ispis:
 - [ ] Ostvarene frekvencije su blizu 512 Hz za EMG i 200 Hz za silu, a pokrivenost je iznad 80 %.
 - [ ] Vršna sila u `P02_mvc` je stvarni maksimalni stisak, a ne nekoliko njutna.
 - [ ] U tablici faza držana sila prati cilj na sve četiri razine i nema retka s uskličnikom.
-- [ ] Redak „Medijan kašnjenja od uzorka do primitka” pokazuje sirovi EMG ispod oko 100 ms, a obrađeni EMG 20 do 45 ms iznad sirovog. Do 4. prosinca bilo je oko 330 i 630 ms. Zapiši oba broja: na opremi još nisu izmjerena.
+- [ ] Redak „Medijan kašnjenja od uzorka do primitka” pokazuje obrađeni EMG 20 do 45 ms iznad sirovog; 11. prosinca razlika je bila 38 ms. Sam iznos za sirovi EMG pada oko 1,7 ms po minuti rada i postaje negativan, jer Shimmerove oznake bježe ispred sata računala. Do 4. prosinca bilo je oko 330 i 630 ms.
 
-Ako je kašnjenje i dalje nekoliko stotina milisekundi, ponesi zapisnike iz `.lab-run/`. Ako je obrađeni EMG nemirniji ili procjena lošija nego prije, u `src/shimmer_ros2/config/shimmer_config.yaml` postavi `processed_hop_ms: 0.0`, ponovi izgradnju iz 1. koraka i usporedi. Ta vrijednost vraća obradu u odvojenim blokovima od 0,5 s.
+Ako je sirovi EMG ponovno nekoliko stotina milisekundi iza oznake, ponesi zapisnike iz `.lab-run/`. Ako je obrađeni EMG nemirniji ili procjena lošija nego prije, u `src/shimmer_ros2/config/shimmer_config.yaml` postavi `processed_hop_ms: 0.0`, ponovi izgradnju iz 1. koraka i usporedi. Ta vrijednost vraća obradu u odvojenim blokovima od 0,5 s.
 
 Ako izvještaj javi da razine nisu praćene, ponovi pokus pod novom oznakom, primjerice `P02_pokus1b`. U snimkama P01 nitko nije stiskao, pa model učen na njima ne govori ništa.
 

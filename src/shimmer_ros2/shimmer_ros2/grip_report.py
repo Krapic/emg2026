@@ -225,7 +225,7 @@ def evaluation_warnings(evaluation):
     return []
 
 
-def forecast_report(root, model, recording_id, horizons_ms=HORIZONS_MS):
+def forecast_report(root, model, recording_id, horizons_ms=HORIZONS_MS, *, refined=False):
     """Score the forecast of a model's estimate on one recording.
 
     Each horizon gets two comparisons with holding the last estimate: against
@@ -241,7 +241,9 @@ def forecast_report(root, model, recording_id, horizons_ms=HORIZONS_MS):
         'receipt_delay_ms': {topic: stream['median_receipt_delay_ms']
                              for topic, stream in metadata.get('streams', {}).items()
                              if stream.get('median_receipt_delay_ms') is not None},
-        'against_estimate': compare(times, estimate, estimate, horizons_ms, bounds=bounds),
-        'against_force': compare(times, estimate, force, horizons_ms, bounds=bounds, emg=emg),
+        'against_estimate': compare(times, estimate, estimate, horizons_ms, bounds=bounds,
+                                    refined=refined),
+        'against_force': compare(times, estimate, force, horizons_ms, bounds=bounds, emg=emg,
+                                 refined=refined),
         'emg_features': model['features'],
     }

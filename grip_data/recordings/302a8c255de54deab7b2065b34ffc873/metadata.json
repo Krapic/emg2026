@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "recording_id": "302a8c255de54deab7b2065b34ffc873",
+  "session": "P02_test",
+  "created_utc": "2026-12-11T12:30:42.044492+00:00",
+  "start_ns": 1796992210413828900,
+  "end_ns": 1796992240413828900,
+  "phases": [
+    {
+      "target_percent_mvc": 100,
+      "target_n": 230.4816131591797,
+      "duration_sec": 6.0,
+      "cue_stamp_ns": 1796992210413915446,
+      "planned_start_ns": 1796992210413828900,
+      "planned_end_ns": 1796992216413828900
+    },
+    {
+      "target_percent_mvc": 0,
+      "target_n": 0.0,
+      "duration_sec": 1.5,
+      "cue_stamp_ns": 1796992216414271675,
+      "planned_start_ns": 1796992216413828900,
+      "planned_end_ns": 1796992217913828900
+    },
+    {
+      "target_percent_mvc": 75,
+      "target_n": 172.86120986938477,
+      "duration_sec": 6.0,
+      "cue_stamp_ns": 1796992217914041441,
+      "planned_start_ns": 1796992217913828900,
+      "planned_end_ns": 1796992223913828900
+    },
+    {
+      "target_percent_mvc": 0,
+      "target_n": 0.0,
+      "duration_sec": 1.5,
+      "cue_stamp_ns": 1796992223914167953,
+      "planned_start_ns": 1796992223913828900,
+      "planned_end_ns": 1796992225413828900
+    },
+    {
+      "target_percent_mvc": 50,
+      "target_n": 115.24080657958984,
+      "duration_sec": 6.0,
+      "cue_stamp_ns": 1796992225414344775,
+      "planned_start_ns": 1796992225413828900,
+      "planned_end_ns": 1796992231413828900
+    },
+    {
+      "target_percent_mvc": 0,
+      "target_n": 0.0,
+      "duration_sec": 1.5,
+      "cue_stamp_ns": 1796992231414306367,
+      "planned_start_ns": 1796992231413828900,
+      "planned_end_ns": 1796992232913828900
+    },
+    {
+      "target_percent_mvc": 25,
+      "target_n": 57.62040328979492,
+      "duration_sec": 6.0,
+      "cue_stamp_ns": 1796992232914016930,
+      "planned_start_ns": 1796992232913828900,
+      "planned_end_ns": 1796992238913828900
+    },
+    {
+      "target_percent_mvc": 0,
+      "target_n": 0.0,
+      "duration_sec": 1.5,
+      "cue_stamp_ns": 1796992238914116642,
+      "planned_start_ns": 1796992238913828900,
+      "planned_end_ns": 1796992240413828900
+    }
+  ],
+  "mvc_n": 230.4816131591797,
+  "emg_topics": [
+    "/shimmer1/emg_processed"
+  ],
+  "raw_emg_topics": [
+    "/shimmer1/emg_stream"
+  ],
+  "force_topic": "/grip_force_stream",
+  "features": [
+    "/shimmer1/emg_processed/ch1_mv"
+  ],
+  "frame_ids": {
+    "/shimmer1/emg_processed": [
+      "Shimmer_4C91"
+    ],
+    "/grip_force_stream": [
+      "grip"
+    ]
+  },
+  "raw_frame_ids": {
+    "/shimmer1/emg_stream": [
+      "Shimmer_4C91"
+    ]
+  },
+  "streams": {
+    "/shimmer1/emg_processed": {
+      "samples": 15360,
+      "expected_hz": 512.0,
+      "observed_hz": 512.0,
+      "frequency_error_percent": 0.0,
+      "received_hz": 512.073882357684,
+      "median_receipt_delay_ms": 21.257569500000002,
+      "p95_receipt_delay_ms": 33.70857049999999,
+      "non_increasing": 0,
+      "max_gap_ms": 1.953125
+    },
+    "/shimmer1/emg_stream": {
+      "samples": 15354,
+      "expected_hz": 512.0,
+      "observed_hz": 512.0,
+      "frequency_error_percent": 0.0,
+      "received_hz": 512.1087505323407,
+      "median_receipt_delay_ms": -16.4601755,
+      "p95_receipt_delay_ms": -5.9689893000000005,
+      "non_increasing": 0,
+      "max_gap_ms": 1.953125
+    },
+    "/grip_force_stream": {
+      "samples": 6000,
+      "expected_hz": 200.0,
+      "observed_hz": 199.98518738819712,
+      "frequency_error_percent": -0.007406305901436205,
+      "received_hz": 199.85828652908015,
+      "median_receipt_delay_ms": 58.349638999999996,
+      "p95_receipt_delay_ms": 95.58496025,
+      "non_increasing": 30,
+      "max_gap_ms": 20.874595
+    }
+  },
+  "alignment": "force_header_stamp_with_bounded_linear_emg_interpolation",
+  "timing_basis": "ROS header timestamps; no hardware synchronization or delay correction",
+  "max_emg_gap_ns": 20000000,
+  "aligned_rows": 5999,
+  "coverage_fraction": 0.9986891981666666
+}

@@ -16,7 +16,9 @@ u zasebnoj ROS domeni i koristi privremene sintetičke snimke i model.
 ## Snimanje
 
 Kad pokretač ispiše **SPREMNO**, u drugom terminalu snimite slobodni pokus
-koji sadrži maksimalni stisak. Naredba ispisuje ID snimke.
+koji sadrži maksimalni stisak. Svako snimanje čeka da pritisnete **Enter**.
+Za odustajanje prije početka pritisnite **Ctrl+C**. Po završetku naredba
+ispisuje ID snimke.
 
 ```bash
 ./pokreni.sh record P01_mvc --free

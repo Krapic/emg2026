@@ -152,14 +152,15 @@ def evaluate(root, model_name, recording_names):
           'procjene i izmjerene sile; pozitivan znači da model procjenjuje previše.')
 
 
-def predict(root, model_name, recording_names, horizons_ms):
+def predict(root, model_name, recording_names, horizons_ms, *, refined=False):
     path, model = grip_report.find_model(root, model_name)
     recording_ids = ([grip_report.find_recording(root, name) for name in recording_names]
                      or model['training_ids'] + model['validation_ids'])
-    print(f'Model {path.stem} ({when(model["created_utc"])} UTC). Prognoza procijenjene sile '
-          'Hankel-DMD-om, uz pogrešku zadržavanja zadnje procjene za usporedbu.')
+    method = 'Hankel-DMD s DDMD-RRR' if refined else 'Hankel-DMD'
+    print(f'Model {path.stem} ({when(model["created_utc"])} UTC). Metoda prognoze je {method}. '
+          'Za usporedbu se prikazuje pogreška zadržavanja zadnje procjene.')
     for recording_id in recording_ids:
-        result = grip_report.forecast_report(root, model, recording_id, horizons_ms)
+        result = grip_report.forecast_report(root, model, recording_id, horizons_ms, refined=refined)
         print()
         print(f"{result['session']}: RMSE prognoze sile u N")
 
@@ -216,6 +217,8 @@ def main(arguments=None):
     forecast.add_argument('--horizons', nargs='+', type=int, metavar='MS',
                           default=list(grip_report.HORIZONS_MS),
                           help='Horizonti prognoze u ms (zadano 100 250 500).')
+    forecast.add_argument('--ddmd-rrr', action='store_true',
+                          help='Koristi Ritzove vektore rafinirane metodom DDMD-RRR.')
     fit = actions.add_parser('fit-static', help='Nauči statički operator iz EMG-a i izmjerene sile.')
     fit.add_argument('training', metavar='SNIMKA', help='Snimka za učenje.')
     fit.add_argument('--validation', metavar='SNIMKA', help='Odvojena snimka za provjeru.')
@@ -238,7 +241,7 @@ def main(arguments=None):
         elif args.action == 'evaluate':
             evaluate(root, args.model, args.recordings)
         elif args.action == 'predict':
-            predict(root, args.model, args.recordings, args.horizons)
+            predict(root, args.model, args.recordings, args.horizons, refined=args.ddmd_rrr)
         elif args.action == 'fit-static':
             training = grip_report.find_recording(root, args.training)
             validation = grip_report.find_recording(root, args.validation) if args.validation else None

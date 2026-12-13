@@ -27,6 +27,7 @@ class GripEstimator(Node):
         gap_ms = self.declare_parameter('max_emg_gap_ms', 20.0).value
         # How far past the newest estimate the forecast reaches; 0 turns it off.
         horizon_ms = self.declare_parameter('prediction_horizon_ms', 500.0).value
+        self.declare_parameter('prediction_ddmd_rrr', True)
         if (not self.topics or len(set(self.topics)) != len(self.topics)
                 or not np.isfinite(self.rate) or not 0 < self.rate <= 1000
                 or not np.isfinite(gap_ms) or not 0 < gap_ms <= 1000
@@ -183,7 +184,9 @@ class GripEstimator(Node):
         values = np.fromiter((row[1] for row in self.estimates), dtype=float,
                              count=len(self.estimates))
         try:
-            forecasts = forecast(stamps, values, targets - newest, self.force_range)
+            refined = self.get_parameter('prediction_ddmd_rrr').value
+            forecasts = forecast(stamps, values, targets - newest, self.force_range,
+                                 refined=refined)
         except np.linalg.LinAlgError:
             return
         if forecasts is None:

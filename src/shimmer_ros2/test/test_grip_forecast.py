@@ -17,11 +17,28 @@ def slow_wave(seconds):
     return 50 + 35 * np.sin(2 * np.pi * 0.45 * seconds)
 
 
-def test_continues_a_damped_oscillation_with_an_offset():
+@pytest.mark.parametrize('refined', [False, True])
+def test_continues_a_damped_oscillation_with_an_offset(refined):
     seconds = np.arange(40) / grip_forecast.FORECAST_HZ
     ahead = np.array([0.1, 0.25, 0.5])
-    forecast = grip_forecast.hankel_dmd(damped_wave(seconds), ahead * grip_forecast.FORECAST_HZ)
+    forecast = grip_forecast.hankel_dmd(damped_wave(seconds), ahead * grip_forecast.FORECAST_HZ,
+                                       refined=refined)
     assert forecast == pytest.approx(damped_wave(seconds[-1] + ahead), abs=1e-6)
+
+
+def test_refinement_reduces_the_residual_outside_the_snapshot_subspace():
+    # The initial states lie in a plane, but the dynamics leave that plane.
+    before = np.array([[1., 0., 1.], [0., 1., 1.], [0., 0., 0.]])
+    operator = np.array([[0.8, -0.3, 0.], [0.3, 0.8, 0.], [1., 0.2, 0.]])
+    after = operator @ before
+    scales = np.linalg.norm(before, axis=0)
+    values, shapes = grip_forecast.dmd_modes(before / scales, after / scales, 2, False)
+    refined_values, refined_shapes = grip_forecast.dmd_modes(before, after, 2, True)
+    np.testing.assert_allclose(np.sort_complex(refined_values), np.sort_complex(values))
+    residual = np.linalg.norm(operator @ shapes - shapes * values, axis=0)
+    refined_residual = np.linalg.norm(operator @ refined_shapes - refined_shapes * refined_values,
+                                     axis=0)
+    assert np.all(refined_residual < residual)
 
 
 def test_zero_step_returns_the_last_sample():

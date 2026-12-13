@@ -84,7 +84,25 @@ Cijeli postupak je u `src/shimmer_ros2/shimmer_ros2/grip_forecast.py`, koristi s
 - Modeli istrenirani nakon ove izmjene pamte raspon sile iz učenja i prognoza uživo ne izlazi iz njega.
 - Horizont se mijenja parametrom `prediction_horizon_ms` čvora, odnosno istoimenim argumentom datoteke `grip_services.launch.py`. Vrijednost 0 isključuje prognozu.
 
-Do 4. prosinca procjena je kasnila: obrađeni EMG stizao je u blokovima od pola sekunde, u tadašnjim snimkama s medijanom od 598 do 689 ms nakon uzorka. Horizont od 500 ms zato je uglavnom samo nadoknađivao to kašnjenje. Obrada sada pomiče blok svakih 25 ms, a čitač Shimmera objavljuje sve pristigle uzorke, pa bi prognoza trebala stvarno prethoditi stisku. Novo kašnjenje na opremi još nije izmjereno; za svaku snimku ispisuje ga `python3 scripts/analiza.py check OZNAKA`.
+Do 4. prosinca procjena je kasnila: obrađeni EMG stizao je u blokovima od pola sekunde, u tadašnjim snimkama s medijanom od 598 do 689 ms nakon uzorka. Horizont od 500 ms zato je uglavnom samo nadoknađivao to kašnjenje. Obrada sada pomiče blok svakih 25 ms, a čitač Shimmera objavljuje sve pristigle uzorke, pa prognoza stvarno prethodi procjeni. Na opremi je 11. prosinca od primitka sirovog EMG-a do primitka procjene prošlo 49 do 67 ms, a prognoza je stizala oko 470 ms prije trenutka na koji se odnosi.
+
+## DDMD-RRR
+
+DDMD-RRR je zadan pri pokretanju ROS čvora. Za usporedbu na snimci
+s osnovnim Hankel-DMD-om pokreni isti model s opcijom `--ddmd-rrr`
+i bez nje.
+
+```bash
+python3 scripts/analiza.py predict MODEL --recordings SNIMKA --ddmd-rrr
+```
+
+Za prebacivanje na osnovni Hankel-DMD tijekom rada pokreni
+`ros2 param set /grip_estimator prediction_ddmd_rrr false`. Za ponovno
+uključenje upotrijebi `true`. DDMD-RRR skalira parove stupaca Hankelove
+matrice i za svaku Ritzovu vrijednost traži vektor s najmanjim rezidualom
+pomoću SVD-a. Koristi izravan SVD na maloj matrici vremenskih odgoda.
+Procjena sile, horizonti i ograničenja prognoze isti su za obje metode.
+[Bazina i sur., §II-C.3](https://arxiv.org/html/2409.17340#S2.SS3.SSS3) · [Drmač i sur., algoritam 3.1](https://arxiv.org/pdf/1708.02685)
 
 ## Provjera na snimkama
 
@@ -96,7 +114,7 @@ python3 scripts/analiza.py predict --horizons 250 500 750    # drugi horizonti u
 
 Naredba prolazi kroz snimku, svakih 50 ms izdaje prognozu iz dotad poznate procjene i uspoređuje je s onim što je slijedilo. Uz pogrešku prognoze ispisuje pogrešku zadržavanja zadnje procjene. To je najjednostavnija moguća prognoza i mjera koju prediktor mora nadmašiti da bi imao smisla.
 
-Stanje na priloženim snimkama, s referentnim modelom, kao promjena RMSE-a u odnosu na zadržavanje (negativno je bolje):
+Rezultati osnovnog Hankel-DMD-a na priloženim snimkama s referentnim modelom, kao promjena RMSE-a u odnosu na zadržavanje (negativno je bolje):
 
 | Snimka | 100 ms | 250 ms | 500 ms |
 |---|---|---|---|
@@ -129,6 +147,6 @@ Rad za predikciju navodi wMAPE 17,92 % prema 5,48 % za estimaciju na 13 ispitani
 ## Što još treba
 
 - Broj odgoda, modova i duljina prozora odabrani su na dvije priložene snimke sa stiskom. Odabir treba ponoviti na snimkama koje prate protokol i potvrditi na snimci koja u odabiru nije sudjelovala.
-- Prognoza uživo provjerena je samo na sintetičkom valu, gdje stiže ispravnim redom i ispred procjene, ali nije točnija od zadržavanja. S opremom je treba pogledati u PlotJuggleru i spremiti u bag snimku zajedno s `/grip_force_estimated`.
+- Prognoza uživo spremljena je 11. prosinca u dva baga. U vođenom testu ima RMSE 55,6 N prema 57,2 N za zadržavanje zadnje procjene, a u slobodnom pokusu 42,8 prema 42,5 N. Usporedba na šest snimki je u [dnevniku od 11. prosinca](dokumenti/lab-2026-12-11/README.md#prognoza-na-više-snimki).
 - Ako ni na novim snimkama ne nadmaši zadržavanje, sljedeći koraci su izglađivanje procjene prije prognoze i odabir modova po rezidualima, kao u radu.
-- Kašnjenje procjene i prognoze pri primitku još nije izmjereno na pravim uređajima.
+- Apsolutno kašnjenje od mišića do računala nije izmjereno. Shimmerove vremenske oznake bježe ispred sata računala, pa se kašnjenja zasad navode kao razlike vremena primitka.

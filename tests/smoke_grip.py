@@ -112,14 +112,24 @@ def run_test(node, directory):
     def cli(*args, timeout=45, success=True):
         with (directory / 'command.log').open('w+') as output:
             process = subprocess.Popen([sys.executable, str(LAB), *args],
-                                       stdout=output, stderr=subprocess.STDOUT)
+                                       stdin=subprocess.PIPE, stdout=output,
+                                       stderr=subprocess.STDOUT)
             try:
+                if args[0] == 'record':
+                    command_log = directory / 'command.log'
+                    assert node.wait(lambda: 'Pritisnite Enter' in command_log.read_text()
+                                     or process.poll() is not None, 10)
+                    assert 'Pritisnite Enter' in command_log.read_text(), command_log.read_text()
+                    assert 'Pokrećem snimanje' not in command_log.read_text()
+                    process.stdin.write(b'\n')
+                process.stdin.close()
                 if not node.wait(lambda: process.poll() is not None, timeout):
                     raise RuntimeError(f'Isteklo čekanje: {args}')
             finally:
                 if process.poll() is None:
                     process.kill()
                     process.wait()
+                process.stdin.close()
             output.seek(0)
             result = output.read()
             assert (process.returncode == 0) == success, result

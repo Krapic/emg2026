@@ -4,8 +4,7 @@ Hankel dynamic mode decomposition: the last second of the force estimate is
 stacked into delayed copies, a linear map that advances them by one sample is
 fitted, and its eigenvalues extrapolate the signal. Follows the prediction step
 of Bazina et al., "Koopman-driven Grip Force Prediction Through EMG Sensing"
-(arXiv:2409.17340), without its smoothing, logarithmic observables and refined
-mode selection. Uses only NumPy.
+(arXiv:2409.17340), with optional refined Rayleigh-Ritz modes. Uses only NumPy.
 """
 
 import numpy as np
@@ -25,7 +24,38 @@ PERIOD_NS = round(NS / FORECAST_HZ)
 WINDOW_SAMPLES = round(WINDOW_SEC * FORECAST_HZ)
 
 
-def hankel_dmd(series, steps, delays=DELAYS, modes=MODES):
+def dmd_modes(before, after, modes, refined):
+    """Fit Ritz values and modes from consecutive columns of a Hankel matrix."""
+    if refined:
+        # Apply the same column scaling to each paired snapshot (Algorithm 3.1,
+        # Drmač, Mezić and Mohr, arXiv:1708.02685). Zero columns carry no input.
+        norms = np.linalg.norm(before, axis=0)
+        weights = np.divide(1.0, norms, out=np.zeros_like(norms), where=norms > 0)
+        before, after = before * weights, after * weights
+
+    left, singular, right = np.linalg.svd(before, full_matrices=False)
+    rank = min(modes, int(np.sum(singular > 1e-8 * singular[0])))
+    if rank == 0:
+        return np.empty(0, dtype=complex), left[:, :0]
+
+    basis = left[:, :rank]
+    advanced_basis = after @ right[:rank].T / singular[:rank]
+    projected = basis.T @ advanced_basis
+    if not refined:
+        eigenvalues, vectors = np.linalg.eig(projected)
+        return eigenvalues.astype(complex), basis @ vectors
+
+    eigenvalues = np.linalg.eigvals(projected).astype(complex)
+    vectors = np.empty((rank, rank), dtype=complex)
+    for index, value in enumerate(eigenvalues):
+        # The last right singular vector minimizes ||(A U - value U) w||
+        # for unit w. Work directly in the small Hankel space (§3.3).
+        _, _, right = np.linalg.svd(advanced_basis - value * basis, full_matrices=False)
+        vectors[:, index] = right[-1].conj()
+    return eigenvalues, basis @ vectors
+
+
+def hankel_dmd(series, steps, delays=DELAYS, modes=MODES, *, refined=False):
     """Extrapolate a uniformly sampled series `steps` samples past its end.
 
     `steps` may hold fractions of a sample. The forecast continues from the
@@ -40,15 +70,10 @@ def hankel_dmd(series, steps, delays=DELAYS, modes=MODES):
     if scale == 0:
         return np.zeros(len(steps))
     hankel = np.stack([series[row:row + count] for row in range(delays)]) / scale
-    before, after = hankel[:, :-1], hankel[:, 1:]
-    left, singular, right = np.linalg.svd(before, full_matrices=False)
-    rank = min(modes, int(np.sum(singular > 1e-8 * singular[0])))
+    eigenvalues, shapes = dmd_modes(hankel[:, :-1], hankel[:, 1:], modes, refined)
+    rank = len(eigenvalues)
     if rank == 0:
         return np.full(len(steps), series[-1])
-    left, singular, right = left[:, :rank], singular[:rank], right[:rank]
-    eigenvalues, vectors = np.linalg.eig(left.T @ after @ right.T / singular)
-    eigenvalues = eigenvalues.astype(complex)
-    shapes = left @ vectors
     # A growing mode fits a rise inside the window but runs away beyond it.
     radius = np.abs(eigenvalues)
     eigenvalues /= np.maximum(radius, 1)
@@ -78,7 +103,7 @@ def recent_history(stamps, values):
     return history if np.isfinite(history).all() else None
 
 
-def forecast(stamps, values, horizons_ns, bounds=None):
+def forecast(stamps, values, horizons_ns, bounds=None, *, refined=False):
     """Forecast the series at each horizon past its last stamp; None without enough history.
 
     `bounds` is the (lowest, highest) force the result may take, usually the
@@ -87,12 +112,13 @@ def forecast(stamps, values, horizons_ns, bounds=None):
     history = recent_history(stamps, values)
     if history is None:
         return None
-    result = hankel_dmd(history, np.asarray(horizons_ns, dtype=float) / PERIOD_NS)
+    result = hankel_dmd(history, np.asarray(horizons_ns, dtype=float) / PERIOD_NS,
+                        refined=refined)
     return result if bounds is None else np.clip(result, *bounds)
 
 
 def compare(times, signal, truth, horizons_ms=HORIZONS_MS, issue_ns=50_000_000,
-            *, bounds=None, emg=None):
+            *, bounds=None, emg=None, refined=False):
     """Score forecasts of `signal` against `truth` and against holding the last value.
 
     A forecast is issued every `issue_ns` from the samples up to that moment.
@@ -111,7 +137,8 @@ def compare(times, signal, truth, horizons_ms=HORIZONS_MS, issue_ns=50_000_000,
             continue
         next_issue = times[end] + issue_ns
         first = np.searchsorted(times, times[end] - 2 * NS)
-        values = forecast(times[first:end + 1], signal[first:end + 1], horizons_ns, bounds)
+        values = forecast(times[first:end + 1], signal[first:end + 1], horizons_ns, bounds,
+                          refined=refined)
         if values is None:
             continue
         targets = times[end] + horizons_ns
