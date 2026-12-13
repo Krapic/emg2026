@@ -62,6 +62,7 @@ python3 scripts/analiza.py predict            # prognoza procjene prema zadržav
 | `grip_data/` | Referentne snimke i modeli te lokalne snimke i kalibracije od 4. prosinca 2026. |
 | `tests/` | Testovi pokretača i izvještaja te sintetički integracijski test. |
 | `diagnostics/`, `dokumenti/` | Ranija dijagnostika Shimmera 9D23 i Word vodič od 30. listopada 2026. |
+| `dokumenti/seminar/` | Seminar u LaTeXu; upute za prijevod u PDF su u [dokumenti/seminar/README.md](dokumenti/seminar/README.md). |
 
 ## Podrijetlo i licenca
 

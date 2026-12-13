@@ -1,0 +1,837 @@
+% Seminar kolegija Upravljanje mehatroničkim sustavima.
+% Prijevod u PDF: latexmk -pdf seminar.tex (ili dvaput pdflatex seminar.tex).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[croatian]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{parskip}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=poveznica,citecolor=black]{hyperref}
+
+% ---------------------------------------------------------------------------
+% Podaci za naslovnicu. Ovdje se mijenjaju naslov, autori i datum.
+% ---------------------------------------------------------------------------
+\newcommand{\naslovrada}{Procjena sile stiska iz sEMG signala}
+\newcommand{\podnaslovrada}{Nacrt seminara}
+\newcommand{\kolegij}{Upravljanje mehatroničkim sustavima}
+\newcommand{\ustanova}{Sveučilište u Rijeci, Tehnički fakultet}
+\newcommand{\autori}{\textcolor{napomenaokvir}{[upisati imena članova grupe]}}
+\newcommand{\datumrada}{13. prosinca 2026.}
+
+% ---------------------------------------------------------------------------
+% Oznake nacrta. Prije predaje svaka mora nestati iz teksta.
+% Naredba \sakrijnapomene ispod uklanja ih iz PDF-a bez brisanja iz izvora.
+% ---------------------------------------------------------------------------
+\definecolor{poveznica}{HTML}{1F4E8C}
+\definecolor{napomenaokvir}{HTML}{B45F06}
+\definecolor{napomenapodloga}{HTML}{FFF4E0}
+\newif\ifnapomene
+\napomenetrue
+\newcommand{\sakrijnapomene}{\napomenefalse}
+\newcommand{\napomena}[2]{%
+  \ifnapomene
+    \par\noindent
+    \fcolorbox{napomenaokvir}{napomenapodloga}{%
+      \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\textbf{#1:} #2}}%
+    \par
+  \fi}
+\newcommand{\ceka}[1]{\napomena{Čeka mjerenje}{#1}}
+\newcommand{\otvoreno}[1]{\napomena{Otvoreno}{#1}}
+% \sakrijnapomene
+
+% ---------------------------------------------------------------------------
+% Pomoćne naredbe
+% ---------------------------------------------------------------------------
+\newcommand{\kod}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\minus}{\ensuremath{-}}
+\newcommand{\plus}{\ensuremath{+}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\renewcommand{\arraystretch}{1.15}
+\graphicspath{{../lab-2026-12-11/fotografije/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\obavljeno}{\ensuremath{\boxtimes}}
+\newcommand{\neobavljeno}{\ensuremath{\square}}
+
+\hypersetup{pdftitle={\naslovrada}, pdfsubject={\kolegij}}
+
+\begin{document}
+\frenchspacing
+
+% ---------------------------------------------------------------------------
+\begin{titlepage}
+  \centering
+  {\large \ustanova\par}
+  \vspace{0.6cm}
+  {\large Kolegij: \kolegij\par}
+  \vfill
+  {\huge\bfseries \naslovrada\par}
+  \vspace{0.8cm}
+  {\Large \podnaslovrada\par}
+  \vfill
+  {\large \autori\par}
+  \vspace{1.2cm}
+  {\large Rijeka, \datumrada\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------------------------
+\section*{Stanje nacrta}
+\addcontentsline{toc}{section}{Stanje nacrta}
+
+Nacrt sadrži ono što je izmjereno do 11. prosinca 2026. Mjerenja koja još nisu
+napravljena označena su u tekstu riječima „čeka mjerenje”.
+
+\begin{table}[H]
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{4.6cm}L@{}}
+    \toprule
+    Dio & Stanje \\
+    \midrule
+    Postav, obrada i model & opisani prema kodu u repozitoriju \\
+    \addlinespace
+    Točnost procjene & vođeni protokol jednog ispitanika: RMSE 26,6~N na završnom testu, 11,5~\% maksimalnog stiska \\
+    \addlinespace
+    Kašnjenje & smanjenje potvrđeno na opremi 11. prosinca; apsolutno kašnjenje Bluetootha nije izmjereno \\
+    \addlinespace
+    Predikcija & provjerena na šest snimki i uživo; korist prema zadržavanju zadnje procjene nije pokazana \\
+    \addlinespace
+    Vođeni protokol s MVC-om & proveden 11. prosinca: maksimalni stisak, učenje, provjera i završni test \\
+    \addlinespace
+    Procjena uživo na opremi & izmjerena iz ROS baga završnog testa: RMSE 26,5~N \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Uvod i zadatak}
+
+Projekt procjenjuje silu stiska šake iz površinskog EMG-a podlaktice u stvarnom
+vremenu, u sustavu ROS~2 Humble. Referentnu silu mjeri ručni dinamometar.
+
+Zadatak kolegija Upravljanje mehatroničkim sustavima traži tri stvari:
+
+\begin{itemize}
+  \item kalibracijski pokus od 20 do 35~s s razinama 100, 75, 50, 25 i 0~\%
+        maksimalnog stiska i odmorom nakon svake razine
+  \item spremanje vremenskih oznaka i usporedbu zadane i ostvarene frekvencije
+        uzorkovanja
+  \item regresiju između EMG-a i sile stiska
+\end{itemize}
+
+Rad nastavlja projekt triju prijašnjih grupa~\cite{prijasnji}. Grupa iz siječnja
+2026. postavila je u ROS-u~2 tri cilja: servis za kalibracijsko snimanje, servis
+za učenje modela i čvor za procjenu u stvarnom vremenu. Dovršila je snimanje,
+učenje modela djelomično, a procjenu u stvarnom vremenu nije.
+
+Ovaj rad isporučuje sva tri dijela. Dodaje prognozu sile do 500~ms unaprijed i
+smanjuje kašnjenje procjene.
+
+\otvoreno{popis zahtjeva treba prije predaje usporediti s tekstom zadatka za ovu
+akademsku godinu.}
+
+% ---------------------------------------------------------------------------
+\section{Mjerni postav}
+
+Sustav čine jedan senzor Shimmer3 za površinski EMG i ručni dinamometar Vernier
+Go Direct. Oba su s računalom povezana Bluetoothom.
+
+\begin{table}[H]
+  \small
+  \caption{Dijelovi mjernog postava}
+  \begin{tabularx}{\linewidth}{@{}P{3.2cm}L@{}}
+    \toprule
+    Dio & Podatak \\
+    \midrule
+    EMG senzor & Shimmer3, uređaj 4C91, prvi kanal, 512~Hz, pojačanje 12 \\
+    Dinamometar & Vernier Go Direct GDX-HD, 200~Hz, sila u N \\
+    Računalo & Ubuntu 22.04, ROS~2 Humble, Python 3.10 \\
+    Prikaz & PlotJuggler: obrađeni EMG te izmjerena, ciljna, procijenjena i prognozirana sila \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Cijeli sustav pokreće jedna naredba, \kod{./pokreni.sh}. Ona uparuje uređaje,
+pokreće čvorove i otvara prikaz.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      >=Stealth,
+      font=\small,
+      blok/.style={draw, rounded corners=3pt, minimum width=3.3cm,
+                   minimum height=1.5cm, align=center, inner sep=3pt},
+      glavni/.style={blok, line width=1pt, draw=poveznica, fill=poveznica!12},
+      opis/.style={font=\scriptsize},
+      veza/.style={->, line width=0.6pt}]
+    \node[blok] (shimmer) {\textbf{Shimmer3}\\[1pt]\scriptsize sEMG podlaktice\\\scriptsize Bluetooth, 512 Hz};
+    \node[blok, right=0.6cm of shimmer] (citacemg) {\textbf{Čitač EMG-a}\\[1pt]\scriptsize sirovi EMG u mV\\\scriptsize s oznakom uzorka};
+    \node[blok, right=0.6cm of citacemg] (obrada) {\textbf{Obrada EMG-a}\\[1pt]\scriptsize filtar, ispravljanje,\\\scriptsize izglađivanje};
+    \node[glavni, right=0.6cm of obrada] (estimator) {\textbf{Estimator}\\[1pt]\scriptsize procjena sile u N\\\scriptsize prognoza do 500 ms};
+    \node[blok, below=1.3cm of shimmer] (dinamometar) {\textbf{Dinamometar}\\[1pt]\scriptsize Vernier Go Direct\\\scriptsize Bluetooth, 200 Hz};
+    \node[blok, below=1.3cm of citacemg] (citacsile) {\textbf{Čitač sile}\\[1pt]\scriptsize izmjerena sila u N\\\scriptsize s oznakom uzorka};
+    \node[blok, below=1.3cm of obrada] (snimanje) {\textbf{Snimanje i učenje}\\[1pt]\scriptsize poravnate snimke,\\\scriptsize ridge regresija};
+    \draw[veza] (shimmer) -- (citacemg);
+    \draw[veza] (citacemg) -- (obrada);
+    \draw[veza] (obrada) -- (estimator);
+    \draw[veza] (dinamometar) -- (citacsile);
+    \draw[veza] (citacsile) -- (snimanje);
+    \draw[veza] (obrada) -- node[opis, right] {obrađeni EMG} (snimanje);
+    \draw[veza] (snimanje) -| node[opis, right, pos=0.75] {naučeni model} (estimator);
+  \end{tikzpicture}
+  \caption{Tok podataka. Procjena uživo koristi samo EMG i model naučen iz
+           zajedničkih snimki.}
+  \label{sl:tok}
+\end{figure}
+
+Sila s dinamometra ulazi samo u snimanje i učenje. Estimator uživo koristi EMG i
+učitani model.
+
+Dinamometar se nulira prve 4~s, s neopterećenom ručkom. Shimmer u isto vrijeme
+uklanja pomak pretvornika pomoću ugrađenog ispitnog signala.
+
+Svaki uzorak nosi vremensku oznaku trenutka mjerenja i vrijeme primitka na
+računalu. Shimmerove oznake računaju se iz koraka sata uređaja i vremena prvog
+primljenog uzorka. Oznake dinamometra rekonstruiraju se iz vremena primitka
+bloka i zadanog perioda. EMG i sila poravnavaju se po oznakama uzorka, a ne po
+vremenu primitka.
+
+Sat Shimmera ide brže od sata računala za oko 28 dijelova na milijun. Oznake
+EMG-a zato bježe ispred vremena primitka oko 1,7~ms po minuti rada, pa se
+poravnanje EMG-a i sile tijekom termina pomakne za nekoliko desetaka
+milisekundi. Ispravak još nije napravljen.
+
+\textbf{Položaj na ruci.} U terminu 11. prosinca dvije mjerne elektrode stajale
+su jedna do druge na unutarnjoj strani desne podlaktice, bliže zapešću nego
+laktu, a referentna kod lakta. Shimmer je bio trakom pričvršćen iznad lakta.
+Tijekom pokusa podlaktica je ležala na stolu, a šaka je držala dinamometar s
+palcem prema gore (slika~\ref{sl:postav}).
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[height=0.38\linewidth]{01-elektrode-i-shimmer-a.jpg}\hfill
+  \includegraphics[height=0.38\linewidth]{04-hvat-dinamometra.jpg}
+  \caption{Lijevo: elektrode na podlaktici i Shimmer iznad lakta, 11. prosinca.
+           Desno: podlaktica na stolu i hvat dinamometra tijekom vođenog pokusa,
+           kadar iz videa.}
+  \label{sl:postav}
+\end{figure}
+
+\ceka{fotografija elektroda s ravnalom, da se izmjere udaljenosti od lakta i
+zapešća. Ruka i strana podlaktice upisane su po sjećanju 13. prosinca. Za termin
+4. prosinca položaj nije zapisan.}
+
+% ---------------------------------------------------------------------------
+\section{Obrada EMG signala}
+
+Sirovi EMG se filtrira u frekvencijskoj domeni, ispravlja i izglađuje. Rezultat
+je ovojnica u mV koja raste i pada sa silom stiska.
+
+\begin{enumerate}
+  \item \textbf{Blok.} Uzima se zadnjih 0,5~s sirovog signala, što je 256
+        uzoraka pri 512~Hz.
+  \item \textbf{Filtar.} FFT bloka množi se maskom. Uklanjaju se komponente do
+        0,1~Hz i od 203~Hz naviše, a 50~Hz se prigušuje na 0,375.
+  \item \textbf{Maska.} Blok od 0,5~s daje razlučivost od 2~Hz, pa maska zadaje
+        težinu svakoj frekvenciji od 2 do 122~Hz i jednu težinu pojasu od 124 do
+        202~Hz. Težine je odredila grupa iz veljače 2025.
+  \item \textbf{Ispravljanje.} Od filtriranog signala uzima se apsolutna
+        vrijednost.
+  \item \textbf{Izglađivanje.} Računa se težinski pomični prosjek zadnjih
+        0,304~s, odnosno 156 uzoraka.
+\end{enumerate}
+
+Blok se pomiče svakih 25~ms i objavljuje samo nove uzorke. Prije izmjene od
+4. prosinca blokovi se nisu preklapali, pa je uzorak čekao do 0,5~s.
+
+Filtar promatra blok kao periodičan signal, pa skok između krajeva bloka
+izobliči najnovije uzorke. Obrada zato prije filtriranja oduzima pravac kroz
+krajnje točke bloka, a najnovijih 20~ms prepušta sljedećem bloku. Bez te dvije
+mjere klizna obrada daje 1 do 6~N veću pogrešku procjene.
+
+Uz ovojnicu se objavljuje i brzi RMS zadnjih 50~ms sirovog EMG-a, osvježavan
+svakih 25~ms. Koristi se samo u pokusima s najavom stiska.
+
+% ---------------------------------------------------------------------------
+\section{Model procjene sile}
+
+Sila se procjenjuje ridge regresijom na lomljenim linearnim značajkama obrađenog
+EMG-a u šest trenutaka. U kodu se taj oblik zove statički Koopmanov model.
+
+\textbf{Ulaz.} Obrađeni EMG prvog kanala u trenutku procjene i 50, 100, 200, 350
+i 500~ms ranije. Vremenske odgode preuzete su kao ideja iz rada Bazine i
+suradnika~\cite{bazina}.
+
+\textbf{Značajke.} Svaka od šest vrijednosti skalira se između 1. i 99.
+percentila snimke za učenje i ograniči na raspon od 0 do 1. Iz skalirane
+vrijednosti $u$ nastaju četiri značajke: $u$, $\max(0,\, u - 0{,}25)$,
+$\max(0,\, u - 0{,}50)$ i $\max(0,\, u - 0{,}75)$. Ukupno su 24 značajke, koje
+se standardiziraju.
+
+\textbf{Procjena.} Sila je ponderirani zbroj značajki i pomaka, ograničen na
+raspon od 0~N do najveće sile u učenju.
+
+\begin{equation}
+  \hat{F} = \min\Bigl(F_{\max},\ \max\Bigl(0,\ b + \sum_{i=1}^{24} w_i\,\varphi_i\Bigr)\Bigr)
+  \label{jed:procjena}
+\end{equation}
+
+Težine se računaju ridge regresijom s koeficijentom regularizacije 1,0.
+
+Kôd podržava i običnu ridge regresiju na istih šest vrijednosti EMG-a, bez
+lomljenih značajki i bez ograničenja izlaza. Na vođenim pokusima od 11. prosinca
+naučena su oba oblika.
+
+\textbf{Snimanje i učenje.} Tri ROS servisa pokrivaju cijeli postupak.
+
+\begin{table}[H]
+  \small
+  \caption{ROS servisi za snimanje, učenje i učitavanje modela}
+  \begin{tabularx}{\linewidth}{@{}P{3.8cm}L@{}}
+    \toprule
+    Servis & Što radi \\
+    \midrule
+    \kod{/record_grip} & snima sirovi i obrađeni EMG te silu, s oznakama uzorka i vremenom primitka \\
+    \addlinespace
+    \kod{/train_grip_model} & uči model iz odabranih snimki i računa MAE i RMSE na zasebnim snimkama provjere \\
+    \addlinespace
+    \kod{/load_grip_model} & provjerava i učitava model u estimator \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Vođeni pokus traje 30~s. Zadaje 100, 75, 50 i 25~\% maksimalnog stiska po 6~s, s
+odmorom od 1,5~s nakon svake razine. Maksimalni stisak uzima se iz zasebne
+snimke.
+
+Snimka se odbija ako je poravnato manje od 80~\% uzoraka. Nakon svake snimke
+ispisuju se ostvarene frekvencije, vršna sila, držana sila po fazama i kašnjenje
+od uzorka do primitka.
+
+\textbf{Procjena uživo.} Estimator računa svakih 20~ms i objavljuje silu u N s
+oznakom EMG uzorka na koji se odnosi. Nakon prekida EMG-a čeka novih 500~ms
+neprekinutog signala.
+
+% ---------------------------------------------------------------------------
+\section{Kašnjenje procjene}
+
+Na opremi procjena sada stiže 49 do 67~ms nakon primitka sirovog EMG-a.
+Zaostatka od 287 do 382~ms u sirovom EMG-u više nema, a obrađeni EMG stiže 38~ms
+nakon sirovog, prema oko 310~ms prije izmjene.
+
+Prije izmjene kašnjenje je mjereno kao razlika vremena primitka poruke i
+vremenske oznake uzorka. U sedam snimki do 4. prosinca medijan je bio 287 do
+382~ms za sirovi EMG, 598 do 689~ms za obrađeni EMG i oko 55~ms za silu.
+
+\begin{table}[H]
+  \small
+  \caption{Izvori kašnjenja prije i nakon izmjene}
+  \begin{tabularx}{\linewidth}{@{}P{4.4cm}LL@{}}
+    \toprule
+    Mjesto & Prije izmjene & Nakon izmjene \\
+    \midrule
+    Čitač Shimmera & jedan uzorak po koraku tajmera, pa zaostatak iz Bluetootha ostaje trajno & svi pristigli uzorci u svakom koraku \\
+    \addlinespace
+    Obrada EMG-a & odvojeni blokovi od 0,5~s, oko 310~ms čekanja & klizni blok, 20 do 45~ms čekanja \\
+    \addlinespace
+    Estimator & račun svakih 50~ms & račun svakih 20~ms \\
+    \addlinespace
+    Starost procjene u sintetičkom testu & 350~ms & 49 do 51~ms u četiri prolaza \\
+    \addlinespace
+    Obrađeni EMG nakon sirovog, na opremi & oko 310~ms & 38~ms \\
+    \addlinespace
+    Od primitka sirovog EMG-a do primitka procjene, na opremi & nije mjereno & 49~ms u vođenom i 67~ms u slobodnom pokusu \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Uzrok u čitaču potvrdilo je mjerenje od 11. prosinca: nakon izmjene zaostatka
+više nema. Prije izmjene sirovi EMG stizao je u savršeno pravilnim razmacima od
+1,95~ms, što odgovara čitanju jednog uzorka po koraku. Shimmerov priručnik za
+Bluetooth navodi kašnjenje do 100~ms.
+
+Klizna obrada ne mijenja točnost. Na istom sirovom EMG-u snimke provjere aktivni
+model ima RMSE 14,56~N uz kliznu i 14,45~N uz blokovsku obradu. Postojeći model
+zato vrijedi i nakon izmjene.
+
+Kašnjenje je važnije od prognoze. Na objavljenim mjerenjima ista procjena
+zakašnjela za 100, 250 i 500~ms ima medijan RMSE 29,5, 40,1 i 53,5~N, prema
+23,9~N bez kašnjenja.
+
+Preostalo kašnjenje stoji oko 1~N. Na završnom vođenom testu procjena uživo ima
+RMSE 26,5~N prema sili u trenutku oznake uzorka i 27,5~N prema sili u trenutku
+primitka procjene.
+
+\ceka{apsolutno kašnjenje od mišića do računala. Shimmerova oznaka veže se uz
+vrijeme primitka prvog uzorka, pa već sadrži kašnjenje Bluetootha, a zatim bježi
+ispred sata računala. Razlika primitka i oznake sirovog EMG-a zato je
+11. prosinca pala s \minus5 na \minus81~ms u 52 minute i ne može služiti kao
+mjera kašnjenja.}
+
+% ---------------------------------------------------------------------------
+\section{Predikcija sile}
+
+Prognoza je na šest snimki unutar nekoliko postotaka od zadržavanja zadnje
+procjene: na tri je bolja, na dvije lošija, na jednoj jednaka. Korist predikcije
+zasad nije pokazana.
+
+Prediktor produljuje procijenjenu silu do 500~ms unaprijed. Koristi Hankelovu
+dinamičku dekompoziciju modova, isti pristup kao predikcijski korak u radu
+Bazine i suradnika~\cite{bazina}.
+
+\begin{enumerate}
+  \item Zadnja sekunda procjene svodi se na 40 uzoraka u sekundi.
+  \item Iz nje se slaže Hankelova matrica s četiri retka, svaki pomaknut za
+        jedan uzorak.
+  \item Rastav na singularne vrijednosti daje linearno preslikavanje stupca u
+        sljedeći stupac. To je konačna aproksimacija Koopmanova operatora.
+  \item Najviše četiri moda dobivaju amplitude metodom najmanjih kvadrata.
+  \item Potenciranjem svojstvenih vrijednosti signal se produljuje iza zadnjeg
+        uzorka.
+\end{enumerate}
+
+Dvije zaštite drže prognozu u granicama. Svojstvene vrijednosti izvan jedinične
+kružnice vraćaju se na nju. Prognozira se promjena u odnosu na zadnju procjenu,
+pa se krivulja nastavlja iz nje.
+
+Od 11. prosinca estimator koristi inačicu DDMD-RRR prema Drmaču, Meziću i
+Mohru~\cite{drmac}. Stupci matrice podataka skaliraju se na jediničnu normu, a
+svaki mod dobiva rafinirani Ritzov vektor, onaj s najmanjim rezidualom. Obični
+Hankel-DMD ostaje dostupan parametrom \kod{prediction_ddmd_rrr}.
+
+\begin{table}[H]
+  \small
+  \caption{RMSE prema izmjerenoj sili na snimci \kod{dugi_stisak_provjera_1204}}
+  \label{tab:prognoza1204}
+  \begin{tabularx}{\linewidth}{@{}lRRR@{}}
+    \toprule
+    Horizont & Zadržavanje zadnje procjene & Hankel-DMD & Izravna regresija iz obrađenog EMG-a \\
+    \midrule
+    100~ms & 16,02~N & 17,10~N & 16,03~N \\
+    250~ms & 19,74~N & 22,62~N & 19,92~N \\
+    500~ms & 27,42~N & 33,19~N & 28,99~N \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Dva su razloga. Obrađeni EMG je u fazi sa silom, uz pomak od 0 do 10~ms, pa u
+njemu nema najave budućeg stiska. Prognoza je uz to osjetljiva na šum: na
+sintetičkom valu amplitude 35~N šum od 0,1~N daje pogrešku od 22 do 25~N na
+500~ms.
+
+\begin{table}[H]
+  \small
+  \caption{RMSE prema izmjerenoj sili na završnom vođenom testu od 11. prosinca,
+           uz ridge model}
+  \label{tab:prognoza1211}
+  \begin{tabularx}{\linewidth}{@{}lRRR@{}}
+    \toprule
+    Horizont & Zadržavanje zadnje procjene & Hankel-DMD & DDMD-RRR \\
+    \midrule
+    100~ms & 33,05~N & 31,73~N & 31,96~N \\
+    250~ms & 43,56~N & 42,29~N & 41,91~N \\
+    500~ms & 59,35~N & 59,72~N & 57,59~N \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Na toj je snimci DDMD-RRR 3 do 4~\% bolji od zadržavanja. Na svih šest snimki
+bolji je na tri, za 1 do 4~\%, lošiji na dvije, za 1 do 8~\%, i jednak na
+jednoj. Od običnog Hankel-DMD-a bolji je na pet od šest snimki.
+
+Uživo je razlika jednako mala. U ROS bagu završnog testa prognoza izdana 469~ms
+unaprijed ima RMSE 55,6~N, a zadržavanje 57,2~N. U bagu slobodnog pokusa
+prognoza ima 42,8~N, a zadržavanje 42,5~N.
+
+U sirovom EMG-u početak aktivnosti na četiri od osam stisaka prethodi sili za 70
+do 290~ms. Tu je prednost poništavalo kašnjenje sirovog EMG-a od oko 270~ms u
+odnosu na silu. Izmjena čitača to je kašnjenje uklonila, ali najava brzim RMS-om
+na opremi još nije izmjerena.
+
+Pokus rane najave od 11. prosinca nije potvrdio pouzdanu najavu iz procjene i
+prognoze. Uz prag od 25~N najavljeno je svih pet stisaka, ali s medijanom
+kašnjenja od 28~ms za prognozu i 24~ms za procjenu bez prognoze. Uz prag od
+15~N najavljena su tri od pet stisaka, 113 do 123~ms prije sile, uz osam do
+devet lažnih najava. Te su brojke iz laboratorijskog dnevnika i nisu naknadno
+ponovljene.
+
+Razlike prema radu: procjena se ne izglađuje LOWESS-om, opservable su samo
+vremenske odgode bez logaritamskih članova, a modovi se biraju po singularnim
+smjerovima, a ne po rezidualima. Izglađivanje i logaritamski članovi isprobani
+su i na ovim snimkama nisu pomogli.
+
+\otvoreno{je li predikcija obavezan dio zadatka.}
+
+% ---------------------------------------------------------------------------
+\section{Rezultati na snimkama od 4. prosinca}
+
+Na zasebnoj snimci istog termina model ima RMSE 15,04~N i MAE 9,26~N. To je
+7,6~\% vršne sile od 198,5~N.
+
+\textbf{Podaci.} Jedan ispitanik, jedno postavljanje elektroda, dvije slobodne
+snimke od po 35~s. Model je učen na snimci \kod{dugi_stisak_ucenje_1204}
+(6\,386 redaka, vršna sila 227,5~N), a provjeren na
+\kod{dugi_stisak_provjera_1204} (6\,589 redaka). Na snimci za učenje RMSE je
+6,91~N.
+
+\textbf{Kvaliteta signala.} Obrađeni EMG je u mirovanju 0,008~mV, a pri stisku
+0,41 do 0,46~mV. Korelacija EMG-a i sile je 0,99 i 0,98.
+
+\textbf{Uzorkovanje.} Zadatak traži usporedbu zadane i ostvarene frekvencije.
+
+\begin{table}[H]
+  \small
+  \caption{Zadana i ostvarena frekvencija uzorkovanja na snimkama od 4. prosinca}
+  \begin{tabularx}{\linewidth}{@{}lrRRR@{}}
+    \toprule
+    Tok & Zadano & Ostvareno po oznakama & Ostvareno po primitku & Pokrivenost poravnanja \\
+    \midrule
+    EMG & 512~Hz & 512,00~Hz & 511,94 do 512,00~Hz & 99,8~\% \\
+    Sila & 200~Hz & 199,94 do 199,96~Hz & 199,87 do 199,90~Hz & 99,8~\% \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Oznake EMG-a računaju se iz koraka sata uređaja, pa je njihova frekvencija točna
+po konstrukciji. Neovisna mjera je frekvencija po vremenu primitka.
+
+\textbf{Pogreška po razinama sile} na snimci provjere. Pomak je srednja razlika
+procjene i izmjerene sile.
+
+\begin{table}[H]
+  \small
+  \caption{Pogreška po razinama sile na snimci provjere od 4. prosinca}
+  \begin{tabularx}{\linewidth}{@{}LRRRR@{}}
+    \toprule
+    Razina sile & Redaka & MAE & RMSE & Pomak \\
+    \midrule
+    mirovanje & 3\,348 & 2,43~N & 3,99~N & \minus0,19~N \\
+    oko 25~\% & 966 & 9,56~N & 10,86~N & \minus6,45~N \\
+    oko 50~\% & 868 & 7,59~N & 11,10~N & \minus5,59~N \\
+    oko 75~\% & 1\,236 & 28,49~N & 30,97~N & \minus28,49~N \\
+    oko 100~\% & 171 & 10,81~N & 13,64~N & \minus9,75~N \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Model je najslabiji oko 75~\% vršne sile, gdje procjenjuje 28,5~N premalo. U
+snimci za učenje bio je samo jedan stisak te jačine.
+
+\textbf{Pogreška po fazama stiska.} Četiri stiska na snimci provjere podijeljena
+su na početak, držanje i otpuštanje.
+
+\begin{table}[H]
+  \small
+  \centering
+  \caption{Pogreška po fazama stiska na snimci provjere od 4. prosinca}
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    Faza & RMSE \\
+    \midrule
+    početak & 14,92~N \\
+    držanje & 22,43~N \\
+    otpuštanje & 12,74~N \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Zašumljeni par.} Prve dvije snimke istog termina imale su u mirovanju
+0,46 do 0,69~mV, jednako kao pri stisku. Isti model na njima griješi 72 i 90~N.
+Te snimke nisu korištene, a provjera EMG-a u mirovanju uvedena je kao uvjet
+prije svakog snimanja.
+
+\textbf{Pokretanja.} Od 18 pokretanja u 75 minuta osam je stalo na Bluetooth
+vezi: četiri na Shimmeru i četiri na dinamometru.
+
+% ---------------------------------------------------------------------------
+\section{Rezultati vođenog protokola od 11. prosinca}
+
+Na završnom vođenom testu model ima RMSE 26,6~N, što je 11,5~\% maksimalnog
+stiska od 230,5~N. Oko 50 i 75~\% maksimalnog stiska procjenjuje 22 do 35~N
+previše.
+
+\textbf{Podaci.} Jedan ispitanik, jedno postavljanje elektroda. Maksimalni
+stisak iz zasebne snimke je 230,5~N. Tri vođena pokusa od po 30~s snimljena su
+redom za učenje, provjeru i završni test, unutar sedam minuta. U sva tri
+ispitanik je dosegnuo sve četiri zadane razine. Dva pokusa u kojima jedna razina
+nije dosegnuta nisu korištena za ove rezultate.
+
+\textbf{Kvaliteta signala.} Obrađeni EMG je u mirovanju 0,01 do 0,03~mV, a pri
+stisku 0,5 do 0,8~mV. Korelacija EMG-a i sile je 0,96 do 0,99.
+
+\begin{table}[H]
+  \small
+  \caption{Zadana i ostvarena frekvencija uzorkovanja u tri vođena pokusa}
+  \begin{tabularx}{\linewidth}{@{}lrRRR@{}}
+    \toprule
+    Tok & Zadano & Ostvareno po oznakama & Ostvareno po primitku & Pokrivenost poravnanja \\
+    \midrule
+    EMG & 512~Hz & 512,00~Hz & 512,02 do 512,18~Hz & 99,9 do 100~\% \\
+    Sila & 200~Hz & 199,98 do 200,03~Hz & 199,97 do 200,07~Hz & 99,9 do 100~\% \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Modeli.} Oba oblika modela naučena su na pokusu za učenje, provjerena na
+pokusu provjere i ocijenjena na završnom testu od 5\,692 retka.
+
+\begin{table}[H]
+  \small
+  \caption{Pogreška dvaju oblika modela na vođenim pokusima}
+  \begin{tabularx}{\linewidth}{@{}P{3.2cm}RRRR@{}}
+    \toprule
+    Model & RMSE na učenju & RMSE na provjeri & MAE na završnom testu & RMSE na završnom testu \\
+    \midrule
+    Ridge & 19,35~N & 19,00~N & 19,25~N & 26,56~N \\
+    Statički Koopmanov & 14,39~N & 20,19~N & 16,85~N & 26,46~N \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Ukupni RMSE je jednak. Statički model je točniji na najjačem stisku, a ridge na
+najslabijem.
+
+\textbf{Pogreška po razinama sile} na završnom testu. Pomak je srednja razlika
+procjene i izmjerene sile.
+
+\begin{table}[H]
+  \small
+  \caption{Pogreška po razinama sile na završnom vođenom testu}
+  \label{tab:razine1211}
+  \begin{tabularx}{\linewidth}{@{}lrRRRR@{}}
+    \toprule
+    Razina sile & Redaka & RMSE, ridge & Pomak, ridge & RMSE, statički & Pomak, statički \\
+    \midrule
+    mirovanje & 1\,142 & 18,87~N & \plus12,16~N & 23,34~N & \plus7,12~N \\
+    oko 25~\% & 1\,438 & 15,87~N & \minus0,55~N & 22,78~N & \plus10,52~N \\
+    oko 50~\% & 1\,026 & 31,93~N & \plus25,83~N & 33,49~N & \plus22,49~N \\
+    oko 75~\% & 1\,013 & 41,09~N & \plus35,50~N & 36,66~N & \plus33,45~N \\
+    oko 100~\% & 1\,073 & 21,34~N & \minus5,03~N & 9,93~N & \plus2,25~N \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Uzrok precjenjivanja.} EMG potreban za istu silu rastao je iz pokusa u
+pokus. Tablica~\ref{tab:emgposili} daje obrađeni EMG u mV po 100~N držane sile,
+iz druge polovice svake razine.
+
+\begin{table}[H]
+  \small
+  \centering
+  \caption{Obrađeni EMG u mV po 100~N držane sile}
+  \label{tab:emgposili}
+  \begin{tabular}{@{}lcrrrr@{}}
+    \toprule
+    Pokus & Početak (UTC) & 100~\% & 75~\% & 50~\% & 25~\% \\
+    \midrule
+    učenje & 12:25 & 0,49 & 0,60 & 0,43 & 0,34 \\
+    provjera & 12:28 & 0,47 & 0,55 & 0,51 & 0,36 \\
+    završni test & 12:31 & 0,53 & 0,66 & 0,66 & 0,41 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Na razini 50~\% omjer je između učenja i završnog testa narastao za oko
+polovicu. Najvjerojatniji uzrok je umor, jer su pokusi išli s jednom do tri
+minute razmaka. To je tumačenje i nije potvrđeno zasebnim pokusom.
+
+\textbf{Procjena uživo.} U ROS bagu završnog testa ridge model uživo ima MAE
+19,4~N i RMSE 26,5~N. To je jednako računu na spremljenoj snimci, pa čvor uživo
+radi isto što i analiza.
+
+\textbf{Dorade kalibracije.} Ridge model u mirovanju procjenjuje oko 12 do 16~N.
+Učenje na dodatnoj snimci s duljim mirovanjem i različitim jačinama stiska
+smanjilo je pogrešku na zasebnoj slobodnoj provjeri:
+
+\begin{table}[H]
+  \small
+  \caption{Pogreška na slobodnoj provjeri nakon dorada kalibracije}
+  \begin{tabularx}{\linewidth}{@{}P{3.2cm}LRR@{}}
+    \toprule
+    Model & Snimke za učenje & RMSE na slobodnoj provjeri & Pomak u mirovanju \\
+    \midrule
+    Ridge & vođeni pokus & 20,77~N & \plus15,70~N \\
+    \addlinespace
+    Ridge & vođeni pokus i dodatna kalibracija & 16,94~N & \plus9,48~N \\
+    \addlinespace
+    Statički Koopmanov & dodatna kalibracija & 13,65~N & \plus4,37~N \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Treći model na završnom vođenom testu ima RMSE 38,14~N. Korist dorade zato ovisi
+o vrsti pokusa.
+
+\ceka{vođeni pokusi ponovljeni s nekoliko minuta odmora između pokusa, kako bi
+se umor odvojio od ostalih uzroka, te provjera na drugom ispitaniku ili drugom
+postavljanju elektroda.}
+
+% ---------------------------------------------------------------------------
+\section{Usporedba s objavljenim mjerenjima}
+
+Na 52 mjerenja objavljena uz rad Bazine i suradnika isti postupak ima medijan
+RMSE 23,4~N na mjerenju koje nije sudjelovalo u učenju. To je provjera na 13
+ispitanika, dok vlastite snimke pokrivaju jednoga.
+
+\textbf{Podaci.} Uz rad \emph{Koopman-driven Grip Force Prediction Through EMG
+Sensing}~\cite{bazina} autori su na
+\href{https://github.com/tbazina}{GitHubu} objavili 52 mjerenja 13 ispitanika:
+vođeni protokol, EMG pri oko 993~Hz i sila. Model je učen na jednom mjerenju, a
+provjeren na drugom mjerenju istog ispitanika i položaja.
+
+\begin{table}[H]
+  \small
+  \caption{Pogreška istog postupka na objavljenim mjerenjima}
+  \begin{tabularx}{\linewidth}{@{}Lr@{}}
+    \toprule
+    Mjera & Vrijednost \\
+    \midrule
+    Medijan RMSE na drugom mjerenju, klizna obrada & 23,4~N \\
+    Medijan RMSE na drugom mjerenju, blokovska obrada & 23,9~N, 8,3~\% vršne sile \\
+    wMAPE na drugom mjerenju & 16,2~\% \\
+    wMAPE na mjerenju na kojem je model učen & 12,5~\% \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Rad za estimaciju navodi wMAPE 5,48~\%. Brojke nisu izravno usporedive: rad
+koristi nelinearne značajke, a u objavljenom kodu model se uči i ocjenjuje na
+istom mjerenju. Gušće vremenske odgode na ovim podacima nisu smanjile pogrešku.
+
+Vlastiti vođeni test od 11. prosinca ima RMSE 26,6~N. To je nešto više od
+medijana na objavljenim mjerenjima, uz sličan vođeni protokol i isti postupak
+učenja.
+
+\textbf{Predikcija u radu.} Rad za prognozu na 0,5~s navodi wMAPE 17,92~\%, bez
+usporedbe sa zadržavanjem zadnje vrijednosti. Na tri primjera prognoze
+objavljena uz rad prognoza ima wMAPE 17,3~\% i RMSE 30,1~N. Zadržavanje zadnje
+procjene na istim primjerima ima 17,0~\% i 29,5~N.
+
+Ni Hankel-DMD iz ovog projekta ni ponovljene postavke iz rada na tim mjerenjima
+nisu točniji od zadržavanja. Nalaz iz vlastitih snimki zato nije posljedica
+jednog ispitanika ili slobodnog protokola.
+
+% ---------------------------------------------------------------------------
+\section{Ograničenja i preostali rad}
+
+Rezultati vrijede za jednog ispitanika i jedno postavljanje elektroda po
+terminu. Zaključci o točnosti zato su privremeni.
+
+\textbf{Ograničenja.}
+
+\begin{itemize}
+  \item Model vrijedi samo za postavljanje elektroda na kojem je učen. Na drugom
+        signalu termina od 4. prosinca griješi 72 do 90~N.
+  \item EMG potreban za istu silu raste iz pokusa u pokus, vjerojatno zbog
+        umora. Model zato na završnom testu precjenjuje srednje razine za 22 do
+        35~N.
+  \item Jedan EMG kanal ne razlikuje stisak od drugih pokreta šake. Kad se šaka
+        stisne bez opterećenja ručke, procjena raste, a dinamometar pokazuje oko
+        0~N.
+  \item Poravnanje EMG-a i sile klizi oko 1,7~ms po minuti rada, jer sat
+        Shimmera ide brže od sata računala. Ispravak nije napravljen.
+  \item Bluetooth veza je nepouzdana pri pokretanju: 4. prosinca osam od 18
+        pokretanja nije uspjelo.
+  \item Prag prihvatljive pogreške i kašnjenja nije dogovoren.
+\end{itemize}
+
+\textbf{Preostala mjerenja}, redom kojim se izvode u laboratoriju:
+
+\begin{itemize}
+  \item[\obavljeno] Kašnjenje sirovog i obrađenog EMG-a na opremi nakon izmjene
+  \item[\obavljeno] Snimka maksimalnog stiska i tri vođena pokusa: učenje, provjera i
+        završni test
+  \item[\obavljeno] Model naučen na vođenim pokusima i njegova pogreška na završnom
+        testu
+  \item[\obavljeno] Procjena uživo spremljena u ROS bag, s izračunom točnosti i
+        kašnjenja
+  \item[\neobavljeno] Vođeni pokusi ponovljeni s nekoliko minuta odmora između pokusa
+  \item[\neobavljeno] Apsolutno kašnjenje od mišića do računala, nakon ispravka
+        Shimmerovih vremenskih oznaka
+  \item[\neobavljeno] Najava stiska brzim RMS-om: prednost pred silom i broj lažnih
+        najava u mirovanju
+  \item[\neobavljeno] Video u jednom kadru s rukom i monitorom te fotografija elektroda s
+        ravnalom; fotografije postava i kratki videi dvaju vođenih pokusa
+        postoje od 11. prosinca
+  \item[\neobavljeno] Prikaz samo sa Shimmerom i učitanim modelom, bez dinamometra
+\end{itemize}
+
+\textbf{Otvoreno prema nastavnicima.}
+
+\begin{itemize}
+  \item Je li predikcija obavezan dio zadatka
+  \item Koliki je prag pogreške u N ili u postotku maksimalnog stiska; završni
+        test ima 26,6~N, odnosno 11,5~\%
+  \item Koliko ispitanika treba
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section{Zaključak}
+
+Sustav snima, uči i procjenjuje silu stiska u stvarnom vremenu u ROS-u~2, što
+prijašnja grupa nije dovršila. Na završnom vođenom testu procjena griješi
+26,6~N, odnosno 11,5~\% maksimalnog stiska, a na slobodnoj snimci od 4. prosinca
+15,0~N.
+
+Najveći dobitak za upravljanje u stvarnom vremenu je smanjenje kašnjenja, a ne
+prognoza. Na opremi procjena stiže 49 do 67~ms nakon sirovog EMG-a, zaostatak od
+oko 300~ms u čitaču je uklonjen, a točnost je ostala ista. Prognoza nije
+pouzdano točnija od zadržavanja zadnje procjene ni na vlastitim ni na
+objavljenim mjerenjima.
+
+Otvoreni su precjenjivanje srednjih razina sile, koje upućuje na umor, bježanje
+Shimmerovih vremenskih oznaka i provjera na drugom ispitaniku.
+
+% ---------------------------------------------------------------------------
+\begin{thebibliography}{9}
+  \addcontentsline{toc}{section}{\refname}
+
+  \bibitem{bazina}
+  T. Bazina i sur., \emph{Koopman-driven Grip Force Prediction Through EMG
+  Sensing}, arXiv:2409.17340. \url{https://arxiv.org/abs/2409.17340}
+
+  \bibitem{drmac}
+  Z. Drmač, I. Mezić, R. Mohr, \emph{Data Driven Modal Decompositions: Analysis
+  and Enhancements}, arXiv:1708.02685. \url{https://arxiv.org/abs/1708.02685}
+
+  \bibitem{lsdmd}
+  \emph{Least Squares with Applications to DMD}, arXiv:1811.12562.
+  \url{https://arxiv.org/abs/1811.12562}
+
+  \bibitem{proctor}
+  J. L. Proctor, S. L. Brunton, J. N. Kutz, \emph{Dynamic Mode Decomposition
+  with Control}, arXiv:1409.6358. \url{https://arxiv.org/abs/1409.6358}
+
+  \bibitem{korda}
+  M. Korda, I. Mezić, \emph{Linear predictors for nonlinear dynamical systems:
+  Koopman operator meets model predictive control}, arXiv:1611.03537.
+  \url{https://arxiv.org/abs/1611.03537}
+
+  \bibitem{prijasnji}
+  Seminari prijašnjih grupa kolegija: \emph{Seminar EMG} (podaci iz 2022.),
+  \emph{Implementacija optimalnih postupaka obrade EMG signala} (2025.),
+  \emph{sEMG} (2026.).
+\end{thebibliography}
+
+\otvoreno{imena autora i naslove u literaturi treba prije predaje provjeriti na
+stranicama radova.}
+
+\end{document}
