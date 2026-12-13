@@ -135,20 +135,20 @@ Na snimkama se vidi samo ruka i trup ispitanika, bez lica. Videi imaju zvuk iz l
 
 ![Elektrode i Shimmer na ruci](fotografije/01-elektrode-i-shimmer-a.jpg)
 
-- Dvije mjerne elektrode stoje jedna do druge na podlaktici, bliže zapešću nego laktu.
+- Dvije mjerne elektrode stoje jedna do druge na unutarnjoj strani desne podlaktice, bliže zapešću nego laktu.
 - Treća, referentna elektroda je kod lakta.
 - Shimmer je trakom pričvršćen iznad lakta, preko zavrnutog rukava.
 - Tijekom pokusa podlaktica leži na stolu, a šaka drži dinamometar s palcem prema gore.
 
 ![Podlaktica na stolu i hvat dinamometra, kadar iz videa IMG_2004](fotografije/04-hvat-dinamometra.jpg)
 
-U kadru nema ravnala, pa udaljenosti elektroda od lakta i zapešća nisu izmjerene. Iz fotografija se ne može pouzdano odrediti ni koja je ruka ni na kojoj su strani podlaktice elektrode. To treba dopisati po sjećanju ili ponoviti s ravnalom.
+Ruka i strana podlaktice upisane su po sjećanju 13. prosinca, jer se iz fotografija ne mogu pouzdano odrediti. U kadru nema ravnala, pa udaljenosti elektroda od lakta i zapešća nisu izmjerene.
 
 ### Fotografije
 
 | Datoteka | Izvornik i vrijeme | Što prikazuje |
 |---|---|---|
-| [01-elektrode-i-shimmer-a.jpg](fotografije/01-elektrode-i-shimmer-a.jpg) | IMG_2013, 13:42 | Podlaktica s dvije mjerne elektrode, referentna kod lakta, Shimmer iznad lakta. |
+| [01-elektrode-i-shimmer-a.jpg](fotografije/01-elektrode-i-shimmer-a.jpg) | IMG_2013, 13:42 | Desna podlaktica s dvije mjerne elektrode na unutarnjoj strani, referentna kod lakta, Shimmer iznad lakta. |
 | [02-elektrode-i-shimmer-b.jpg](fotografije/02-elektrode-i-shimmer-b.jpg) | IMG_2014, 13:42 | Isto, iz drugog kuta. |
 | [03-shimmer-na-nadlaktici.jpg](fotografije/03-shimmer-na-nadlaktici.jpg) | IMG_2015, 13:42 | Shimmer na traci, s upaljenim lampicama, i tri kabela prema elektrodama. |
 | [04-hvat-dinamometra.jpg](fotografije/04-hvat-dinamometra.jpg) | kadar iz IMG_2004 | Položaj ruke tijekom vođenog pokusa. |
@@ -176,6 +176,6 @@ Izvorne datoteke su samo na mobitelu i u mapi `Downloads\iCloud Photos` na osobn
 
 ### Što još nedostaje
 
-- Fotografija elektroda s ravnalom te zapis ruke i strane podlaktice.
+- Fotografija elektroda s ravnalom, da se izmjere udaljenosti od lakta i zapešća.
 - Video u jednom kadru s rukom i monitorom, dulji od jednog pokusa, kako ga opisuje [kontrolni popis](../../PROVJERA_U_LABORATORIJU.md).
 - Snimka ekrana i ROS bag za vrijeme videa. Bagovi postoje za `P02_test` i `P02_rana_najava`, a ti pokusi nisu snimani kamerom.
