@@ -124,3 +124,58 @@ Promjena RMSE-a prema dinamometru u odnosu na zadržavanje zadnje procjene, za r
 | `dugi_stisak_provjera_1204`, model od 4. prosinca | +7 / +15 / +21 % | +2 / +5 / +8 % |
 
 DDMD-RRR je na pet od šest snimki bolji od osnovnog Hankel-DMD-a. Prema zadržavanju je bolji na tri snimke, lošiji na dvije i jednak na jednoj, uvijek unutar nekoliko postotaka. Uživo, u bagu završnog testa, prognoza s prednošću od 469 ms ima 55,6 N prema 57,2 N za zadržavanje, a u slobodnom bagu 42,8 prema 42,5 N. Korist prognoze time nije pokazana.
+
+## Fotografije i video
+
+Dopisano 13. prosinca. Devet fotografija i četiri videa snimljeni su mobitelom tijekom termina, između oko 13:22 i 13:43 po lokalnom vremenu. Fotografije su u mapi [fotografije](fotografije/), smanjene na 1800 piksela i bez podataka o lokaciji. Videi nisu u repozitoriju jer su preveliki (ukupno 90 MB). Iz svakog je ovdje po jedan kadar.
+
+Na snimkama se vidi samo ruka i trup ispitanika, bez lica. Videi imaju zvuk iz laboratorija. Prije prikazivanja izvan grupe zvuk treba preslušati ili ukloniti.
+
+### Postav na ruci
+
+![Elektrode i Shimmer na ruci](fotografije/01-elektrode-i-shimmer-a.jpg)
+
+- Dvije mjerne elektrode stoje jedna do druge na podlaktici, bliže zapešću nego laktu.
+- Treća, referentna elektroda je kod lakta.
+- Shimmer je trakom pričvršćen iznad lakta, preko zavrnutog rukava.
+- Tijekom pokusa podlaktica leži na stolu, a šaka drži dinamometar s palcem prema gore.
+
+![Podlaktica na stolu i hvat dinamometra, kadar iz videa IMG_2004](fotografije/04-hvat-dinamometra.jpg)
+
+U kadru nema ravnala, pa udaljenosti elektroda od lakta i zapešća nisu izmjerene. Iz fotografija se ne može pouzdano odrediti ni koja je ruka ni na kojoj su strani podlaktice elektrode. To treba dopisati po sjećanju ili ponoviti s ravnalom.
+
+### Fotografije
+
+| Datoteka | Izvornik i vrijeme | Što prikazuje |
+|---|---|---|
+| [01-elektrode-i-shimmer-a.jpg](fotografije/01-elektrode-i-shimmer-a.jpg) | IMG_2013, 13:42 | Podlaktica s dvije mjerne elektrode, referentna kod lakta, Shimmer iznad lakta. |
+| [02-elektrode-i-shimmer-b.jpg](fotografije/02-elektrode-i-shimmer-b.jpg) | IMG_2014, 13:42 | Isto, iz drugog kuta. |
+| [03-shimmer-na-nadlaktici.jpg](fotografije/03-shimmer-na-nadlaktici.jpg) | IMG_2015, 13:42 | Shimmer na traci, s upaljenim lampicama, i tri kabela prema elektrodama. |
+| [04-hvat-dinamometra.jpg](fotografije/04-hvat-dinamometra.jpg) | kadar iz IMG_2004 | Položaj ruke tijekom vođenog pokusa. |
+| [05-dinamometar-a.jpg](fotografije/05-dinamometar-a.jpg), [b](fotografije/06-dinamometar-b.jpg), [c](fotografije/07-dinamometar-c.jpg) | IMG_2010 do IMG_2012, 13:37 | Vernier Go Direct Hand Dynamometer, oznaka GDX-HD, ID 151025S9, najviše 600 N, spojen USB kabelom. |
+| [08-shimmer-punjac.jpg](fotografije/08-shimmer-punjac.jpg) | IMG_2008, 13:36 | Shimmerova postaja za punjenje sa šest mjesta. |
+| [09-shimmer-u-kovcegu.jpg](fotografije/09-shimmer-u-kovcegu.jpg) | IMG_2009, 13:37 | Tri Shimmer uređaja u kovčegu. |
+| [10-ispis-nakon-ucenja.jpg](fotografije/10-ispis-nakon-ucenja.jpg) | IMG_2005, 13:26 | Ispis nakon snimke `P02_ucenje_2`: frekvencije, pokrivenost i držana sila po fazama. |
+
+Ispis na fotografiji 10 slaže se sa spremljenom snimkom `8e04d0fc…`: 5.999 poravnatih redaka, pokrivenost 99,9 %, vršna sila 245,2 N i sve četiri razine praćene (držano 217,5, 159,5, 108,3 i 66,9 N).
+
+### Videi
+
+| Izvornik | Trajanje | Kada | Što prikazuje | Kadar |
+|---|---:|---|---|---|
+| IMG_2003.MP4 | 14 s | prije `P02_ucenje_2` | Ispis prvog pokušaja `P02_ucenje` (3 od 4 razine), ruka s dinamometrom i PlotJuggler. Procjena i prognoza kratko skoče na oko 30 N dok dinamometar pokazuje oko 0 N. | [11](fotografije/11-video-2003-skok-procjene.jpg) |
+| IMG_2004.MP4 | 31 s | tijekom `P02_ucenje_2` | PlotJuggler s ciljem, izmjerenom silom, procjenom i prognozom na razinama 100, 75 i 50 %, zatim ruka na stolu s dinamometrom. | [12](fotografije/12-video-2004-ucenje-u-tijeku.jpg), [04](fotografije/04-hvat-dinamometra.jpg) |
+| IMG_2006.MP4 | 9 s | između `P02_ucenje_2` i `P02_validacija` | PlotJuggler u mirovanju: procjena i prognoza su između 0,5 i 3,5 N, izmjerena sila oko 0 N. | [13](fotografije/13-video-2006-mirovanje.jpg) |
+| IMG_2007.MOV | 36 s | 13:28:13, tijekom `P02_validacija` | Dinamometar u ruci, zatim cijeli monitor za vrijeme vođenog pokusa: razine 100, 75 i 50 % te početak razine 25 %. | [14](fotografije/14-video-2007-provjera-u-tijeku.jpg) |
+
+![Monitor tijekom pokusa P02_validacija, kadar iz videa IMG_2007](fotografije/14-video-2007-provjera-u-tijeku.jpg)
+
+Videi 2004 i 2007 odgovaraju spremljenim snimkama [P02_ucenje_2](../../grip_data/recordings/8e04d0fc8fc445cb81d102a27088b813/) i [P02_validacija](../../grip_data/recordings/69ead30a04a449ed8c11324ee584b648/), pa brojke uz njih dolaze iz tih snimki. Model čiju procjenu prikazuju nije utvrđen: modeli sesije P02 naučeni su tek nakon tih pokusa. Sat mobitela i sat računala slažu se unutar nekoliko sekundi: video 2007 počinje 13:28:13, a snimka `P02_validacija` traje od 13:28:23 do 13:28:53.
+
+Izvorne datoteke su samo na mobitelu i u mapi `Downloads\iCloud Photos` na osobnom računalu. Treba ih spremiti na trajno mjesto.
+
+### Što još nedostaje
+
+- Fotografija elektroda s ravnalom te zapis ruke i strane podlaktice.
+- Video u jednom kadru s rukom i monitorom, dulji od jednog pokusa, kako ga opisuje [kontrolni popis](../../PROVJERA_U_LABORATORIJU.md).
+- Snimka ekrana i ROS bag za vrijeme videa. Bagovi postoje za `P02_test` i `P02_rana_najava`, a ti pokusi nisu snimani kamerom.
